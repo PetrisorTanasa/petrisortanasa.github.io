@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-XWGR3xKfjUJKu+YdYmEbDPxbbnRvRQADh/A4fYAcHe4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src wss://0.peerjs.com https://0.peerjs.com; media-src blob: mediastream:; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-HWJoqRJXv+s2YdUE2bjxV9U63XGa8I+QsMdd2rIhnJk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src wss://0.peerjs.com https://0.peerjs.com; media-src blob: mediastream:; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%232450d8'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='white'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#2450d8">
 <title>Mesh Voice: peer-to-peer voice chat with a live network inspector</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,7 +88,7 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
 .fineprint{font-size:13px;color:var(--muted);margin:6px 0 0}
 
 /* ---------- room ---------- */
-.room-view{flex:1;display:flex;flex-direction:column;min-height:0;padding:16px 18px 0;gap:14px}
+.room-view{flex:1;display:flex;flex-direction:column;min-height:0;padding:16px 18px 0;gap:14px;overflow-y:auto}
 .notice{border:1px solid var(--warn);background:var(--surface);border-radius:10px;padding:9px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
 .tile{--hue:220;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 10px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;transition:border-color .12s}
@@ -101,7 +103,7 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
 .flag.bad{color:var(--danger)}
 .vol{width:100%;accent-color:var(--accent);margin-top:4px}
 
-.chat{flex:1;min-height:200px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.chat{flex:1 0 300px;min-height:300px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
 .chat-log{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
 .msg{max-width:85%;display:flex;flex-direction:column;align-items:flex-start}
 .msg.mine{align-self:flex-end;align-items:flex-end}
@@ -234,6 +236,89 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
   .ev-sum{grid-column:1/-1}
   .slots{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* ---------- v2 extras ---------- */
+:root{--video-bg:#0b0f15;--qr-bg:#ffffff;--qr-fg:#000000}
+.tile{position:relative}
+.tile-cap{font-size:12.5px;line-height:1.35;color:var(--text);background:var(--surface-2);border-radius:8px;padding:4px 8px;margin-top:4px;max-width:100%;text-align:left;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tile-cap.interim,.tok-cap.interim{opacity:.75}
+.flag.rec{color:var(--danger);font-weight:600}
+.flag-btn{border:1px solid var(--accent);color:var(--accent);background:var(--surface);cursor:pointer;font:inherit;font-size:11.5px}
+.float{position:absolute;bottom:45%;font-size:28px;line-height:1;pointer-events:none;animation:floatup 1.6s ease-out forwards;z-index:5}
+@keyframes floatup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-10px) scale(1.1)}100%{transform:translateY(-90px) scale(1);opacity:0}}
+.viewbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:6px 13px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.viewbar .switch{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}
+.viewbar .hint{flex:1;min-width:200px}
+.stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.vcard{margin:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.vcard video{display:block;width:100%;max-height:36vh;background:var(--video-bg);object-fit:contain}
+.vcard.mine.camera video{transform:scaleX(-1)}
+.vcard figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;font-size:13px;flex-wrap:wrap}
+.vtitle{font-weight:600}
+.vbtns{display:flex;gap:6px;flex-wrap:wrap}
+.roommap{position:relative;width:100%;aspect-ratio:16/10;max-height:56vh;background-color:var(--surface);background-image:radial-gradient(var(--border) 1.2px,transparent 1.3px);background-size:6.25% 10%;border:1px solid var(--border);border-radius:14px;overflow:hidden;touch-action:none}
+.token{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;--hue:220;transition:left .1s linear,top .1s linear}
+.token.me{cursor:grab;transition:none;z-index:3;touch-action:none}
+.token.me:active{cursor:grabbing}
+.tok-ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:hsl(var(--hue) 55% var(--av-l));color:var(--av-ink);font-weight:700;box-shadow:0 0 0 2px var(--surface);transition:box-shadow .1s}
+.token.me .tok-ini{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.token.speaking .tok-ini{box-shadow:0 0 0 2px var(--surface),0 0 0 5px var(--ok)}
+.tok-name{font-size:12px;font-weight:600;background:var(--surface);padding:0 6px;border-radius:6px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.tok-cap{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);width:max-content;max-width:190px;font-size:12px;line-height:1.35;background:var(--text);color:var(--bg);padding:3px 8px;border-radius:8px}
+.tok-cap:empty{display:none}
+.range{position:absolute;border-radius:50%;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);transform:translate(-50%,-50%);pointer-events:none;aspect-ratio:1}
+.chat.drop{outline:2px dashed var(--accent);outline-offset:-6px}
+.chat-head{display:flex;gap:2px;padding:5px 8px;border-bottom:1px solid var(--border);align-items:center;flex-wrap:wrap}
+.react{border:0;background:none;font-size:19px;padding:3px 6px;border-radius:8px;cursor:pointer;line-height:1.1}
+.react:hover{background:var(--surface-2)}
+.chat-head .hint{margin-left:auto;font-size:12px;padding-left:8px}
+.typing{font-size:12.5px;color:var(--muted);padding:0 14px;min-height:19px}
+.msg-file{margin-top:2px}
+.file-card{display:flex;gap:10px;background:var(--surface-2);border-radius:12px;padding:9px 11px;width:min(340px,70vw);text-align:left}
+.file-icon{flex:none;width:40px;height:40px;border-radius:9px;background:var(--surface);border:1px solid var(--border);display:grid;place-items:center;font:600 10.5px var(--mono);color:var(--muted)}
+.file-body{min-width:0;flex:1}
+.file-name{font-weight:600;overflow-wrap:anywhere}
+.file-meta,.file-status{font-size:12.5px;color:var(--muted)}
+.file-status.ok{color:var(--ok)} .file-status.bad{color:var(--danger)}
+.file-bar{height:6px;border-radius:3px;background:var(--surface);border:1px solid var(--border);margin:6px 0 3px;overflow:hidden}
+.file-bar>div{height:100%;width:0;background:var(--accent)}
+.file-actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.file-actions:empty{display:none}
+a.btn{text-decoration:none}
+.file-preview img{display:block;max-width:100%;max-height:240px;border-radius:8px;margin-top:8px}
+.rec-ready{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-style:normal}
+.ctl-group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#cap-lang{padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);max-width:120px}
+#btn-rec[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:var(--bg)}
+dialog{border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);padding:22px;width:min(360px,92vw)}
+dialog::backdrop{background:rgba(8,12,18,.55)}
+dialog h2{margin:0 0 4px;font-size:18px}
+.qr{width:100%;max-width:260px;display:block;margin:14px auto;border-radius:8px}
+.qr-bg{fill:var(--qr-bg)} .qr-fg{fill:var(--qr-fg)}
+.qr-link{font:12px var(--mono);overflow-wrap:anywhere;color:var(--muted);margin:0 0 14px}
+.dlg-actions{display:flex;gap:8px;justify-content:flex-end}
+.caps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:7px 9px;font-size:12.5px}
+.cap b{display:flex;gap:7px;align-items:center;font-weight:600}
+.cap b::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.cap.no{opacity:.6} .cap.no b::before{background:var(--faint)}
+.cap span{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+.agraph{display:flex;flex-direction:column;gap:6px}
+.ag-row,.xfer{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:7px 10px;font:11.5px/1.55 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.ag-row b,.xfer b{display:block;font:600 12.5px var(--sans);color:var(--text)}
+.xfer{margin-bottom:6px}
+.xfer span{display:block}
+.spark{width:120px;height:24px;vertical-align:middle;margin-left:8px}
+.spark polyline{fill:none;stroke-width:1.5;stroke-linejoin:round}
+.spark .s-rtt{stroke:var(--c-dc)} .spark .s-kbps{stroke:var(--c-media)}
+@media (prefers-reduced-motion: reduce){
+  .float{animation:fadeonly 1.6s forwards}
+  @keyframes fadeonly{0%,70%{opacity:1}100%{opacity:0}}
+  .token{transition:none}
+}
 </style>
 </head>
 <body>
@@ -243,7 +328,9 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
       <div class="brand"><span class="logo" aria-hidden="true"></span>Mesh Voice</div>
       <div class="room-ctl" id="room-ctl" hidden>
         <span class="room-pill" id="room-pill"></span>
-        <button class="btn sm" id="btn-invite" type="button">Copy invite link</button>
+        <button class="btn sm" id="btn-invite" type="button">Invite</button>
+        <button class="btn sm" id="btn-qr" type="button">QR code</button>
+        <button class="btn sm" id="btn-alerts" type="button" aria-pressed="false">Alerts off</button>
       </div>
       <div class="spacer"></div>
       <span class="pill" id="sig-pill">Offline</span>
@@ -262,16 +349,35 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
         </div>
         <button class="btn primary" id="join-btn" type="button">Join room</button>
         <p class="join-error" id="join-error" role="alert"></p>
-        <p class="fineprint">Up to 8 people per room. Anyone who knows the room name can join, so pick something hard to guess for private chats.</p>
+        <p class="fineprint">Up to 8 people per room. Anyone who knows the room name can join, so pick something hard to guess for private chats. Your name and settings are remembered on this device.</p>
       </div>
     </section>
 
     <section class="room-view" id="room-view" hidden>
       <div class="notice" id="notice" hidden></div>
+      <div class="stage" id="stage" hidden></div>
+      <div class="viewbar">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="view-tiles" aria-pressed="true">People</button>
+          <button type="button" id="view-map" aria-pressed="false">Room map</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="opt-spatial"> Proximity audio</label>
+        <span class="hint">Voices get louder as people move closer on the map and come from their direction. Best with headphones.</span>
+      </div>
       <div class="tiles" id="tiles"></div>
-      <div class="chat">
+      <div class="mapwrap" id="map-wrap" hidden>
+        <div class="roommap" id="roommap"><div class="range" id="map-range" hidden></div></div>
+      </div>
+      <div class="chat" id="chat">
+        <div class="chat-head">
+          <div id="reacts" role="group" aria-label="Send a reaction"></div>
+          <span class="hint">Drop or paste a file to share it. Keys 1 to 6 react.</span>
+        </div>
         <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <div class="typing" id="typing" aria-live="polite"></div>
         <form class="chat-form" id="chat-form" autocomplete="off">
+          <button class="btn" id="btn-attach" type="button" aria-label="Share a file">File</button>
+          <input type="file" id="file-input" multiple hidden>
           <input id="chat-input" maxlength="500" placeholder="Message the room" aria-label="Chat message">
           <button class="btn primary" type="submit">Send</button>
         </form>
@@ -283,6 +389,13 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
         <button class="btn" id="btn-deafen" type="button" aria-pressed="false">Deafen <kbd>D</kbd></button>
         <button class="btn" id="btn-ptt" type="button" aria-pressed="false">Push to talk</button>
         <button class="btn talk" id="btn-talk" type="button" hidden>Hold to talk <kbd>Space</kbd></button>
+        <div class="ctl-group">
+          <button class="btn" id="btn-screen" type="button" aria-pressed="false">Share screen</button>
+          <button class="btn" id="btn-camera" type="button" aria-pressed="false">Camera</button>
+          <button class="btn" id="btn-cap" type="button" aria-pressed="false">Captions</button>
+          <select id="cap-lang" aria-label="Caption language"></select>
+          <button class="btn" id="btn-rec" type="button" aria-pressed="false">Record</button>
+        </div>
         <div class="spacer"></div>
         <button class="btn danger" id="btn-leave" type="button">Leave</button>
       </div>
@@ -318,8 +431,26 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
 
     <div class="section">
       <h3>Handshakes</h3>
-      <p class="hint">PeerJS opens two connections per person: one for audio and one for the data channel. Each goes offer, answer, ICE, connected.</p>
+      <p class="hint">PeerJS opens a connection per person for audio, one for the data channel, and one for each direction of video. Each goes offer, answer, ICE, connected.</p>
       <div id="pcards"></div>
+    </div>
+
+    <div class="section">
+      <h3>Audio graph</h3>
+      <p class="hint">How sound is wired inside this tab, updated live as people move and change volume.</p>
+      <div class="agraph" id="agraph"></div>
+    </div>
+
+    <div class="section">
+      <h3>File transfers</h3>
+      <p class="hint">Files go in 16 KB chunks over the data channel. Sending pauses whenever more than 1 MB is waiting in the browser’s send buffer.</p>
+      <div id="transfers"></div>
+    </div>
+
+    <div class="section">
+      <h3>What this browser can do here</h3>
+      <p class="hint">GitHub Pages serves this page over HTTPS. That secure context is what unlocks most of these.</p>
+      <ul class="caps" id="caps"></ul>
     </div>
 
     <div class="section">
@@ -337,7 +468,9 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
         <h3>Event log</h3>
         <label class="filt"><input type="checkbox" id="f-noise"> Keep-alives</label>
         <label class="filt"><input type="checkbox" id="f-ice" checked> ICE candidates</label>
-        <label class="filt"><input type="checkbox" id="f-ping"> Pings</label>
+        <label class="filt"><input type="checkbox" id="f-ping"> Pings and typing</label>
+        <label class="filt"><input type="checkbox" id="f-live"> Positions and captions</label>
+        <label class="filt"><input type="checkbox" id="f-chunk"> File chunks</label>
         <button class="btn sm" id="btn-pause" type="button" aria-pressed="false">Pause</button>
         <button class="btn sm" id="btn-clear" type="button">Clear</button>
       </div>
@@ -346,6 +479,16 @@ kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radiu
   </aside>
 </div>
 <div id="audio-sink" hidden></div>
+<dialog id="qr-dialog" aria-labelledby="qr-title">
+  <h2 id="qr-title">Scan to join <span id="qr-room"></span></h2>
+  <p class="hint">Point a phone camera at the code to open this room.</p>
+  <div id="qr-box"></div>
+  <p class="qr-link" id="qr-link"></p>
+  <div class="dlg-actions">
+    <button class="btn" id="qr-copy" type="button">Copy link</button>
+    <button class="btn primary" id="qr-close" type="button">Done</button>
+  </div>
+</dialog>
 <script>'use strict';
 
 /* =====================================================================
@@ -363,6 +506,11 @@ const CFG = {
   speakThreshold: 0.025,
   dedupeWindow: 10000,
   claimTimeout: 12000,
+  maxFile: 100 * 1024 * 1024, // per file, peer to peer
+  chunk: 16 * 1024,           // file slice size
+  highWater: 1024 * 1024,     // pause sending when this much is queued (backpressure)
+  posEvery: 80,               // ms between room-map position updates
+  histMax: 45,                // sparkline samples (90 s at 2 s)
 };
 
 /* =====================================================================
@@ -379,9 +527,13 @@ const state = {
   sig: 'offline', manualDrop: false, reconnectTimer: null, reconnectDelay: 1000,
   timers: [], raf: 0,
   counters: { wsIn: 0, wsOut: 0, wsBytesIn: 0, wsBytesOut: 0, dcIn: 0, dcOut: 0 },
-  filters: { noise: false, ice: true, ping: false },
+  filters: { noise: false, ice: true, ping: false, live: false, chunk: false },
   inspPaused: false, skipped: 0,
   wsHost: '0.peerjs.com',
+  master: null, spatial: false, view: 'tiles', myPos: { x: 0.5, y: 0.5 }, myToken: null, myTokEls: null, posSentAt: 0, posTimer: null, dragging: false,
+  video: null, rec: null, capOn: false, capRec: null, capLang: 'en-US', capSentAt: 0, capWarned: false, capTimer: null, reactAt: 0,
+  files: new Map(), incoming: new Map(), transfers: new Map(), connLanes: new Map(), blobUrls: [],
+  notify: false, unread: 0, typingAt: 0, wake: null,
 };
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -478,6 +630,17 @@ const EXPLAIN = {
   PEER_LEFT: 'Both RTCPeerConnections and the audio element for this person were torn down.',
   MIC: 'Local microphone event.',
   JOINED: 'We hold a slot and the socket is open. Next: dial the other slots.',
+  VIDEO: 'Video gets its own RTCPeerConnection per viewer, and it only goes one way: you send, they receive. Sharing your screen with 4 people means uploading 4 copies, which is why large video calls use an SFU server that forwards one upload to many people.',
+  VIDEO_MSG: 'A small data channel note saying someone started or stopped sharing video, or asking the sharer to send it again. The video itself travels on its own WebRTC connection.',
+  SPATIAL: 'With proximity audio on, each voice goes through a Web Audio PannerNode using HRTF, a model of how sound reaches your two ears from a direction. Distance lowers the volume. Every listener computes this locally from the room map. Headphones work best, because echo cancellation may not cover audio played through Web Audio.',
+  POS: 'Your position on the room map, sent about 12 times a second while you drag. Each listener turns positions into distance and direction for their own panners.',
+  REACT: 'A reaction emoji. Only a fixed set of emoji is accepted, and reactions are rate limited.',
+  CAP: 'Live caption text. The speaker\u2019s browser turns speech into text and only the text crosses the network. Interim results get replaced as the browser refines them.',
+  TYPING: 'A typing hint, sent at most every 2.5 seconds while you type.',
+  REC: 'Recording uses MediaRecorder on a Web Audio mix of every voice. The file exists only in the recorder\u2019s tab until they download it, and everyone is told when recording starts and stops.',
+  FILE: 'Files never touch a server. The sender announces a name, size and SHA-256 fingerprint. Nothing is sent until someone clicks Download; then the file streams over the data channel and the receiver checks the fingerprint before offering to save it.',
+  CHUNK: 'A 16 KB slice of a file, base64 encoded so it fits the JSON data channel (about a third bigger). bufferedAmount is how many bytes the browser still has queued to send; the sender pauses above 1 MB so the queue never overflows. That is called backpressure.',
+  WAKELOCK: 'The Screen Wake Lock API keeps a phone screen from dimming during the call. Like the microphone, it only works on HTTPS pages such as GitHub Pages.',
   LEFT: 'We said goodbye over each data channel, closed every peer connection and destroyed our signaling socket, which frees our slot for someone else.',
 };
 
@@ -533,7 +696,8 @@ function describeSignal(m, dir, bytes, r, peerId) {
   const who = r ? label(r) : peerId ? `slot ${slotOf(peerId) ?? '?'}` : '';
   const arrow = dir === 'out' ? 'to' : 'from';
   const p = (m && m.payload) || {};
-  const kindLabel = p.type === 'data' ? 'data channel' : 'audio';
+  const laneName = laneOf(m);
+  const kindLabel = laneName === 'data' ? 'data channel' : laneName === 'video' ? 'video' : 'audio';
   let summary = type, group = null, color = 'ws', level = '';
   switch (type) {
     case 'HEARTBEAT': summary = 'Keep-alive'; group = 'noise'; break;
@@ -557,8 +721,13 @@ function describeSignal(m, dir, bytes, r, peerId) {
   return { chan: 'ws', dir, type, summary: `${summary}, ${fmtBytes(bytes)}`, peerId, explain: type, payload: m, group, color, level };
 }
 
+function laneOf(m) {
+  const p = (m && m.payload) || {};
+  if (typeof p.connectionId === 'string' && state.connLanes.has(p.connectionId)) return state.connLanes.get(p.connectionId);
+  return p.type === 'data' ? 'data' : 'media';
+}
 function trackStep(r, type, dir, kind) {
-  const st = r.steps[kind];
+  const st = r.steps[kind] || (r.steps[kind] = newSteps());
   if (type === 'OFFER') { st.offer = dir; st.answer = null; st.iceOut = 0; st.iceIn = 0; st.ice = 'new'; }
   else if (type === 'ANSWER') st.answer = dir;
   else if (type === 'CANDIDATE') { if (dir === 'out') st.iceOut++; else st.iceIn++; }
@@ -571,7 +740,7 @@ function onWsOut(raw) {
   const type = m && m.type;
   const dst = m && typeof m.dst === 'string' ? m.dst : null;
   const r = dst ? state.peers.get(dst) : null;
-  const kind = m && m.payload && m.payload.type === 'data' ? 'data' : 'media';
+  const kind = laneOf(m);
   if (r && ['OFFER', 'ANSWER', 'CANDIDATE'].includes(type)) trackStep(r, type, 'out', kind);
   inspLog(describeSignal(m, 'out', bytes, r, dst));
 }
@@ -584,7 +753,9 @@ function onWsIn(raw) {
   const src = m && typeof m.src === 'string' ? m.src : null;
   let r = src ? state.peers.get(src) : null;
   if (!r && src && type === 'OFFER' && slotOf(src) && slotOf(src) !== state.mySlot) r = ensurePeer(src);
-  const kind = m && m.payload && m.payload.type === 'data' ? 'data' : 'media';
+  const pl = (m && m.payload) || {};
+  if (type === 'OFFER' && pl.metadata && pl.metadata.kind === 'video' && typeof pl.connectionId === 'string') state.connLanes.set(pl.connectionId, 'video');
+  const kind = laneOf(m);
   if (r && ['OFFER', 'ANSWER', 'CANDIDATE'].includes(type)) { r.known = true; trackStep(r, type, 'in', kind); }
   inspLog(describeSignal(m, 'in', bytes, r, src));
 }
@@ -606,7 +777,9 @@ function ensurePeer(id) {
       rtt: null, path: null, kbpsUp: 0, kbpsDown: 0, loss: 0, lastBytes: null,
       disconnectTimer: null, chatTimes: [],
       steps: { media: newSteps(), data: newSteps() },
-      tile: null, tileEls: null,
+      tile: null, tileEls: null, token: null, tokEls: null,
+      gain: null, panner: null, pos: null, vin: null, vsrc: 'screen', vcard: null, videoOn: false, recording: false,
+      vkbpsDown: 0, vkbpsUp: 0, vdown: null, vup: null, hist: [], typingUntil: 0, capTimer: null, gotHello: false,
     };
     state.peers.set(id, r);
   }
@@ -675,6 +848,8 @@ function onIncomingCall(call) {
     try { call.close(); } catch { /* ignore */ }
     return;
   }
+  const meta = call.metadata;
+  if (meta && typeof meta === 'object' && meta.kind === 'video') { onIncomingVideo(call, meta); return; }
   const r = ensurePeer(call.peer);
   r.known = true;
   if (r.call && r.call !== call) {
@@ -732,8 +907,8 @@ function watchPC(r, x, kind) {
     if (!pc) { if (tries++ < 30 && !r.gone) setTimeout(attach, 100); return; }
     if (pc.__watched) return;
     pc.__watched = true;
-    if (kind === 'media') r.pc = pc; else r.dpc = pc;
-    const lane = kind === 'media' ? 'audio' : 'data';
+    if (kind === 'media') r.pc = pc; else if (kind === 'data') r.dpc = pc;
+    const lane = kind === 'media' ? 'audio' : kind;
     pc.addEventListener('icegatheringstatechange', () => {
       if (r.gone || x.__retired) return;
       inspLog({ chan: 'rtc', dir: 'local', type: 'GATHER', peerId: r.id, summary: `${lane} for ${label(r)}: gathering ${pc.iceGatheringState}`, explain: 'GATHER', group: 'ice' });
@@ -741,7 +916,7 @@ function watchPC(r, x, kind) {
     pc.addEventListener('iceconnectionstatechange', () => {
       if (r.gone || x.__retired) return;
       const st = pc.iceConnectionState;
-      r.steps[kind].ice = st;
+      (r.steps[kind] || (r.steps[kind] = newSteps())).ice = st;
       const level = st === 'failed' ? 'err' : st === 'disconnected' ? 'warn' : '';
       inspLog({ chan: 'rtc', dir: 'local', type: `ICE ${st}`, peerId: r.id, summary: `${lane} link with ${label(r)}`, explain: 'ICE_STATE', level });
       if (kind !== 'media') return;
@@ -768,18 +943,26 @@ function attachStream(r, stream) {
   r.stream = stream;
   const audio = h('audio', { autoplay: true, playsinline: true });
   audio.srcObject = stream;
-  audio.volume = r.volume;
-  audio.muted = state.deafened;
   $('#audio-sink').append(audio);
   r.audio = audio;
   const p = audio.play();
   if (p && p.catch) p.catch(() => showNotice('Your browser blocked audio playback.', 'Turn on audio', unlockAudio));
   try {
-    r.source = state.ctx.createMediaStreamSource(stream);
-    r.analyser = state.ctx.createAnalyser();
+    // The <audio> element keeps the remote stream flowing (Chrome needs it), and plays it when proximity audio is off.
+    // The Web Audio branch feeds the speaking ring, the proximity panner and the recorder.
+    const ctx = state.ctx;
+    r.source = ctx.createMediaStreamSource(stream);
+    r.analyser = ctx.createAnalyser();
     r.analyser.fftSize = 512;
     r.source.connect(r.analyser);
-  } catch { r.analyser = null; }
+    r.gain = ctx.createGain();
+    r.panner = ctx.createPanner();
+    Object.assign(r.panner, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: SPATIAL.ref, maxDistance: 40, rolloffFactor: SPATIAL.rolloff });
+    r.source.connect(r.gain).connect(r.panner);
+    if (state.rec) r.source.connect(state.rec.dest);
+  } catch { r.analyser = null; r.gain = null; r.panner = null; }
+  applyOutput(r);
+  updateSpatial();
   const t = stream.getAudioTracks()[0];
   inspLog({ chan: 'media', dir: 'in', type: 'TRACK', peerId: r.id, summary: `Receiving audio from ${label(r)}${t && t.label ? ` (${t.label})` : ''}`, explain: 'TRACK', color: 'media' });
   markVisible(r);
@@ -787,8 +970,8 @@ function attachStream(r, stream) {
 
 function cleanupAudio(r) {
   if (r.audio) { try { r.audio.pause(); r.audio.srcObject = null; r.audio.remove(); } catch { /* ignore */ } }
-  if (r.source) { try { r.source.disconnect(); } catch { /* ignore */ } }
-  r.audio = null; r.source = null; r.analyser = null; r.stream = null;
+  for (const n of [r.source, r.gain, r.panner]) { if (n) { try { n.disconnect(); } catch { /* ignore */ } } }
+  r.audio = null; r.source = null; r.analyser = null; r.gain = null; r.panner = null; r.stream = null;
 }
 
 function markVisible(r) {
@@ -797,6 +980,8 @@ function markVisible(r) {
   r.known = true;
   state.slots[r.slot] = 'peer';
   createTile(r);
+  ensureToken(r);
+  if (state.video) sendVideoTo(r);
   setTimeout(() => announce(r), 2500);
   dirty();
 }
@@ -806,6 +991,7 @@ function announce(r) {
   r.announced = true;
   const name = r.nick || `Slot ${r.slot}`;
   addChat({ system: true, text: r.preExisting ? `${name} is here.` : `${name} joined.` });
+  if (!r.preExisting) notify(`${name} joined`, `Room \u201c${state.room}\u201d`);
   cue('join');
 }
 
@@ -826,10 +1012,15 @@ function peerGone(r, reason) {
   retire(r.conn); retire(r.call);
   cleanupAudio(r);
   if (r.tile) r.tile.remove();
+  if (r.token) r.token.remove();
+  removeRemoteVideo(r); retire(r.vin); r.vin = null;
+  if (state.video) { retire(state.video.calls.get(r.id)); state.video.calls.delete(r.id); }
+  cancelTransfersWith(r);
   state.peers.delete(r.id);
   state.slots[r.slot] = 'empty';
   addChat({ system: true, text: `${r.nick || `Slot ${r.slot}`} left.` });
   cue('leave');
+  notify(`${r.nick || `Slot ${r.slot}`} left`, `Room \u201c${state.room}\u201d`);
   inspLog({ chan: 'app', dir: 'local', type: 'PEER LEFT', summary: `${label(r)}: ${reason}`, explain: 'PEER_LEFT' });
   dirty();
 }
@@ -842,10 +1033,10 @@ function send(r, msg) {
   if (!c || !c.open) return false;
   try { c.send(msg); } catch { return false; }
   state.counters.dcOut++;
-  inspLog({ chan: 'dc', dir: 'out', type: msg.t.toUpperCase(), peerId: r.id, summary: `${dcSummary(msg, 'out', r)}, ${fmtBytes(byteLen(JSON.stringify(msg)))}`, explain: 'DC_MSG', payload: msg, color: 'dc', group: msg.t === 'ping' || msg.t === 'pong' ? 'ping' : null });
+  inspLog({ chan: 'dc', dir: 'out', type: msg.t.toUpperCase(), peerId: r.id, summary: `${dcSummary(msg, 'out', r)}, ${fmtBytes(byteLen(JSON.stringify(msg)))}`, explain: MSG_EXPLAIN[msg.t] || 'DC_MSG', payload: msg, color: 'dc', group: MSG_GROUP[msg.t] || null });
   return true;
 }
-function sendHello(r) { return send(r, { t: 'hello', nick: state.nick, muted: state.muted || state.listenOnly, deafened: state.deafened, ack: !!r.gotHello }); }
+function sendHello(r) { return send(r, { t: 'hello', nick: state.nick, muted: state.muted || state.listenOnly, deafened: state.deafened, ack: !!r.gotHello, pos: state.myPos, rec: !!state.rec }); }
 function broadcast(msg) { let n = 0; for (const r of visiblePeers()) if (send(r, msg)) n++; return n; }
 
 function dcSummary(d, dir, r, extra = '') {
@@ -857,15 +1048,28 @@ function dcSummary(d, dir, r, extra = '') {
     case 'ping': return `ping ${who}`;
     case 'pong': return `pong ${who}${extra}`;
     case 'bye': return `leaving, ${who}`;
+    case 'pos': return `position ${Math.round((Number(d.x) || 0) * 100)}, ${Math.round((Number(d.y) || 0) * 100)} ${who}`;
+    case 'react': return `reaction ${REACTIONS.includes(d.e) ? d.e : '?'} ${who}`;
+    case 'cap': return `caption${d.final ? '' : ' (interim)'}: \u201c${trunc(String(d.text || ''), 40)}\u201d ${who}`;
+    case 'typing': return `typing ${who}`;
+    case 'video': return `${d.on ? 'started' : 'stopped'} sharing ${d.src === 'camera' ? 'camera' : 'screen'} ${who}`;
+    case 'vreq': return `asks for your video again, ${who}`;
+    case 'rec': return `${d.on ? 'started' : 'stopped'} recording ${who}`;
+    case 'file': return `file offer \u201c${trunc(cleanFileName(d.name), 30)}\u201d (${fmtBytes(Number(d.size) || 0)}) ${who}`;
+    case 'fget': return `download request ${who}`;
+    case 'fchunk': return `file chunk #${Number(d.i)} ${who}`;
+    case 'fdone': return `file complete ${who}`;
+    case 'fcancel': return `file transfer stopped ${who}`;
     default: return `unknown message ${who}`;
   }
 }
 
-function rateOk(r) {
+function rateOk(r, key = 'chatTimes', max = 6, windowMs = 3000) {
   const now = Date.now();
-  r.chatTimes = r.chatTimes.filter((t) => now - t < 3000);
-  if (r.chatTimes.length >= 6) return false;
-  r.chatTimes.push(now);
+  const arr = (r[key] || []).filter((t) => now - t < windowMs);
+  r[key] = arr;
+  if (arr.length >= max) return false;
+  arr.push(now);
   return true;
 }
 
@@ -880,6 +1084,8 @@ function onData(r, d) {
       if (!r.gotHello) { r.gotHello = true; if (!d.ack) sendHello(r); }   // answer once, in case our first hello was missed
       r.nick = cleanNick(d.nick);
       r.remoteMuted = !!d.muted; r.remoteDeaf = !!d.deafened;
+      { const p = validPos(d.pos); if (p) { r.pos = p; updateSpatial(); } }
+      setRecording(r, !!d.rec);
       updateTile(r); announce(r);
       break;
     case 'state':
@@ -890,7 +1096,9 @@ function onData(r, d) {
       const text = typeof d.text === 'string' ? Array.from(d.text).slice(0, CFG.msgMax).join('').trim() : '';
       if (!text) { drop = true; break; }
       if (!rateOk(r)) { drop = true; extra = ' (dropped: too many messages)'; break; }
+      r.typingUntil = 0; renderTyping();
       addChat({ author: r.nick || `Slot ${r.slot}`, text, hue: hueOf(r.nick || r.id) });
+      notify(r.nick || `Slot ${r.slot}`, text);
       break;
     }
     case 'ping':
@@ -905,10 +1113,42 @@ function onData(r, d) {
       break;
     case 'bye':
       break;
+    case 'pos': {
+      const p = validPos(d);
+      if (p && rateOk(r, 'posTimes', 40, 1000)) { r.pos = p; placeToken(r); updateSpatial(); } else drop = true;
+      break;
+    }
+    case 'react':
+      if (REACTIONS.includes(d.e) && rateOk(r, 'reactTimes', 8, 4000)) { floatOn(r.tile, d.e); floatOn(r.token, d.e); } else drop = true;
+      break;
+    case 'cap': {
+      const text = typeof d.text === 'string' ? Array.from(d.text).slice(0, 300).join('').trim() : '';
+      if (text && rateOk(r, 'capTimes', 15, 1000)) showCaption(r, text, !!d.final); else drop = true;
+      break;
+    }
+    case 'typing':
+      r.typingUntil = Date.now() + 4000; renderTyping();
+      break;
+    case 'video':
+      r.videoOn = !!d.on; r.vsrc = d.src === 'camera' ? 'camera' : 'screen';
+      if (!d.on) { retire(r.vin); r.vin = null; removeRemoteVideo(r); }
+      updateTile(r);
+      break;
+    case 'vreq':
+      if (state.video && rateOk(r, 'vreqTimes', 3, 5000)) { retire(state.video.calls.get(r.id)); state.video.calls.delete(r.id); sendVideoTo(r); } else drop = true;
+      break;
+    case 'rec':
+      setRecording(r, !!d.on);
+      break;
+    case 'file': drop = !onFileOffer(r, d); break;
+    case 'fget': onFileGet(r, d); break;
+    case 'fchunk': drop = !onFileChunk(r, d); break;
+    case 'fdone': onFileDone(r, d); break;
+    case 'fcancel': onFileCancel(r, d); break;
     default:
       drop = true;
   }
-  inspLog({ chan: 'dc', dir: 'in', type: d.t.toUpperCase(), peerId: r.id, summary: `${dcSummary(d, 'in', r, extra)}${drop && !extra ? ' (ignored)' : extra && d.t !== 'pong' ? extra : ''}`, explain: 'DC_MSG', payload: d, color: 'dc', group: d.t === 'ping' || d.t === 'pong' ? 'ping' : null });
+  inspLog({ chan: 'dc', dir: 'in', type: d.t.toUpperCase(), peerId: r.id, summary: `${dcSummary(d, 'in', r, extra)}${drop && !extra ? ' (ignored)' : extra && d.t !== 'pong' ? extra : ''}`, explain: MSG_EXPLAIN[d.t] || 'DC_MSG', payload: d, color: 'dc', group: MSG_GROUP[d.t] || null });
   if (d.t === 'bye') peerGone(r, 'said goodbye');
 }
 
@@ -945,9 +1185,10 @@ const isMicMuted = () => state.listenOnly || state.muted || (state.ptt && !state
 function applyMic() {
   const on = !isMicMuted();
   if (state.stream) state.stream.getAudioTracks().forEach((t) => { t.enabled = on; });
+  if (state.rec && state.rec.micGain) state.rec.micGain.gain.value = on ? 1 : 0;
   renderControls();
 }
-function applyDeafen() { for (const r of state.peers.values()) if (r.audio) r.audio.muted = state.deafened; }
+function applyDeafen() { applyAllOutput(); }
 function broadcastState() { broadcast({ t: 'state', muted: state.muted || state.listenOnly, deafened: state.deafened }); }
 
 function toggleMute() {
@@ -1077,7 +1318,9 @@ async function join() {
   try {
     state.ctx = new (window.AudioContext || window.webkitAudioContext)();
     await state.ctx.resume();
-  } catch { state.ctx = null; }
+    state.master = state.ctx.createGain();
+    state.master.connect(state.ctx.destination);
+  } catch { state.ctx = null; state.master = null; }
 
   try {
     state.stream = await getMic();
@@ -1113,6 +1356,11 @@ async function join() {
   setupLocalMeter();
   showRoom();
   createLocalTile();
+  state.myPos = defaultPos(state.mySlot);
+  createMyToken();
+  updateSpatial();
+  acquireWake();
+  savePrefs();
   applyMic();
   populateMics();
   startLoops();
@@ -1198,12 +1446,15 @@ function stopMedia() {
 
 function leave() {
   if (!state.joined) return;
+  if (state.rec) stopRec(true);   // never lose a recording: it downloads on leave
+  stopVideo();
+  stopCaptions();
   broadcast({ t: 'bye' });
   state.joined = false;
   state.timers.forEach(clearInterval); state.timers = [];
   cancelAnimationFrame(state.raf);
   clearTimeout(state.reconnectTimer);
-  for (const r of [...state.peers.values()]) { r.gone = true; clearTimeout(r.disconnectTimer); retire(r.conn); retire(r.call); cleanupAudio(r); }
+  for (const r of [...state.peers.values()]) { r.gone = true; clearTimeout(r.disconnectTimer); retire(r.conn); retire(r.call); retire(r.vin); cleanupAudio(r); }
   state.peers.clear();
   const p = state.peer; state.peer = null;
   setTimeout(() => { try { p && p.destroy(); } catch { /* ignore */ } }, 200);   // let the goodbyes flush
@@ -1212,6 +1463,13 @@ function leave() {
   state.slots = Array(CFG.maxSlots + 1).fill('unknown');
   inspLog({ chan: 'app', dir: 'local', type: 'LEFT', summary: 'Left the room and freed our slot', explain: 'LEFT' });
   $('#tiles').replaceChildren(); state.localTile = null;
+  $('#stage').replaceChildren(); $('#stage').hidden = true;
+  $('#roommap').querySelectorAll('.token').forEach((t) => t.remove()); state.myToken = null;
+  state.files.clear(); state.incoming.clear(); state.transfers.clear(); state.connLanes.clear();
+  { const urls = state.blobUrls.splice(0); setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 60000); }
+  if (state.wake) { state.wake.release().catch(() => {}); state.wake = null; }
+  state.master = null;
+  $('#typing').textContent = '';
   $('#chat-log').replaceChildren();
   hideNotice();
   $('#room-view').hidden = true; $('#join-view').hidden = false; $('#room-ctl').hidden = true;
@@ -1225,6 +1483,7 @@ function leave() {
 function startLoops() {
   state.timers.push(setInterval(() => { for (const r of visiblePeers()) send(r, { t: 'ping', ts: performance.now() }); }, CFG.pingEvery));
   state.timers.push(setInterval(pollStats, CFG.statsEvery));
+  state.timers.push(setInterval(() => { renderTyping(); if (state.rec) renderControls(); }, 1000));
   state.raf = requestAnimationFrame(levelLoop);
 }
 
@@ -1247,6 +1506,7 @@ function levelLoop() {
   setCls($('#meter'), 'muted', !micOn);
   setCls(state.localTile, 'speaking', talking);
   setCls(topo.nodes.me, 'speaking', talking);
+  setCls(state.myToken, 'speaking', talking);
   for (const r of state.peers.values()) {
     if (!r.visible) continue;
     const l = rms(r.analyser);
@@ -1255,6 +1515,7 @@ function levelLoop() {
     const spk = now < r.speakUntil;
     setCls(r.tile, 'speaking', spk);
     setCls(topo.nodes[r.id], 'speaking', spk);
+    setCls(r.token, 'speaking', spk);
     const e = topo.edges[r.id];
     if (e) e.style.strokeWidth = (1.6 + Math.min(5, (r.level + (micOn ? state.localLevel : 0)) * 32)).toFixed(2);
   }
@@ -1294,6 +1555,13 @@ async function pollStats() {
       }
       r.lastBytes = { t: now, sent, recv };
       r.loss = lost;
+      const vin = r.vin && r.vin.peerConnection;
+      const voutCall = state.video && state.video.calls.get(r.id);
+      const vout = voutCall && voutCall.peerConnection;
+      r.vkbpsDown = vin ? await videoRate(vin, 'inbound-rtp', 'bytesReceived', r, 'vdown') : 0;
+      r.vkbpsUp = vout ? await videoRate(vout, 'outbound-rtp', 'bytesSent', r, 'vup') : 0;
+      r.hist.push({ rtt: r.rtt || 0, kbps: r.kbpsDown + r.vkbpsDown });
+      if (r.hist.length > CFG.histMax) r.hist.shift();
       if (pair) {
         const p = describePath(byId.get(pair.localCandidateId), byId.get(pair.remoteCandidateId));
         if (!r.path || p.key !== r.path.key) {
@@ -1338,8 +1606,9 @@ function createTile(r) {
     initials: h('span'), name: h('div', { class: 'tile-name' }), meta: h('div', { class: 'tile-meta' }), flags: h('div', { class: 'tile-flags' }),
     vol: h('input', { type: 'range', min: 0, max: 100, value: Math.round(r.volume * 100), class: 'vol' }),
   };
-  els.vol.addEventListener('input', () => { r.volume = Number(els.vol.value) / 100; if (r.audio) r.audio.volume = r.volume; });
-  r.tile = h('div', { class: 'tile' }, h('div', { class: 'avatar' }, els.initials), els.name, els.meta, els.flags, els.vol);
+  els.vol.addEventListener('input', () => { r.volume = Number(els.vol.value) / 100; applyOutput(r); dirty(); });
+  els.cap = h('div', { class: 'tile-cap', hidden: true });
+  r.tile = h('div', { class: 'tile' }, h('div', { class: 'avatar' }, els.initials), els.name, els.meta, els.flags, els.cap, els.vol);
   r.tileEls = els;
   $('#tiles').append(r.tile);
   updateTile(r);
@@ -1355,15 +1624,22 @@ function updateTile(r) {
   if (r.rtt != null) meta.push(`${r.rtt} ms`);
   if (r.path) meta.push(r.path.label);
   e.meta.textContent = meta.join(', ');
+  const canWatch = r.videoOn && !r.vin;
   e.flags.replaceChildren(...[
+    r.recording ? h('span', { class: 'flag rec', text: 'recording' }) : null,
+    canWatch ? h('button', { class: 'flag flag-btn', type: 'button', text: `Watch ${r.vsrc === 'camera' ? 'camera' : 'screen'}`, onclick: () => send(r, { t: 'vreq' }) })
+      : r.videoOn ? h('span', { class: 'flag', text: r.vsrc === 'camera' ? 'camera on' : 'sharing screen' }) : null,
     r.remoteMuted ? h('span', { class: 'flag', text: 'muted' }) : null,
     r.remoteDeaf ? h('span', { class: 'flag', text: 'deafened' }) : null,
     r.path && r.path.relay ? h('span', { class: 'flag bad', text: 'via relay' }) : null,
   ].filter(Boolean));
+  if (r.vcard) r.vcard.title.textContent = videoTitle(r);
+  placeToken(r);
 }
 function createLocalTile() {
   const els = { initials: h('span', { text: initials(state.nick) }), name: h('div', { class: 'tile-name', text: `${state.nick} (you)` }), meta: h('div', { class: 'tile-meta', text: `Slot ${state.mySlot}` }), flags: h('div', { class: 'tile-flags' }) };
-  state.localTile = h('div', { class: 'tile me' }, h('div', { class: 'avatar' }, els.initials), els.name, els.meta, els.flags);
+  els.cap = h('div', { class: 'tile-cap', hidden: true });
+  state.localTile = h('div', { class: 'tile me' }, h('div', { class: 'avatar' }, els.initials), els.name, els.meta, els.flags, els.cap);
   state.localTile.style.setProperty('--hue', hueOf(state.nick));
   state.localTileEls = els;
   $('#tiles').prepend(state.localTile);
@@ -1374,20 +1650,23 @@ function updateLocalTile() {
   state.localTileEls.flags.replaceChildren(...[
     state.listenOnly ? h('span', { class: 'flag', text: 'listen-only' }) : state.muted ? h('span', { class: 'flag', text: 'muted' }) : state.ptt ? h('span', { class: 'flag', text: 'push to talk' }) : null,
     state.deafened ? h('span', { class: 'flag', text: 'deafened' }) : null,
+    state.rec ? h('span', { class: 'flag rec', text: 'recording' }) : null,
+    state.video ? h('span', { class: 'flag', text: state.video.kind === 'camera' ? 'camera on' : 'sharing screen' }) : null,
   ].filter(Boolean));
 }
 
-function addChat({ author, text, mine = false, system = false, hue = 0 }) {
+function addChat({ author, text, mine = false, system = false, hue = 0, node = null }) {
   const log = $('#chat-log');
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   let row;
-  if (system) row = h('div', { class: 'msg sys', text });
+  if (system) row = node ? h('div', { class: 'msg sys' }, node) : h('div', { class: 'msg sys', text });
   else {
     const a = h('span', { class: 'msg-author', text: author });
     a.style.setProperty('--hue', hue);
-    row = h('div', { class: `msg${mine ? ' mine' : ''}` }, h('div', { class: 'msg-meta' }, a, h('time', { text: clock() })), h('div', { class: 'msg-text', text }));
+    row = h('div', { class: `msg${mine ? ' mine' : ''}` }, h('div', { class: 'msg-meta' }, a, h('time', { text: clock() })), node ? h('div', { class: 'msg-file' }, node) : h('div', { class: 'msg-text', text }));
   }
   log.append(row);
+  if (!system && !mine) bumpUnread();
   while (log.childElementCount > 300) log.firstElementChild.remove();
   if (atBottom || mine) log.scrollTop = log.scrollHeight;
 }
@@ -1404,6 +1683,23 @@ function renderControls() {
   p.setAttribute('aria-pressed', String(state.ptt));
   p.disabled = state.listenOnly;
   $('#btn-talk').hidden = !state.ptt;
+  const md = navigator.mediaDevices || {};
+  const sc = $('#btn-screen'), cam = $('#btn-camera');
+  const vk = state.video && state.video.kind;
+  sc.textContent = vk === 'screen' ? 'Stop sharing' : 'Share screen';
+  sc.setAttribute('aria-pressed', String(vk === 'screen'));
+  sc.disabled = !md.getDisplayMedia;
+  if (!md.getDisplayMedia) sc.title = 'Screen sharing isn\u2019t available in this browser (most phones can\u2019t share their screen from a web page)';
+  cam.textContent = vk === 'camera' ? 'Camera off' : 'Camera';
+  cam.setAttribute('aria-pressed', String(vk === 'camera'));
+  const cap = $('#btn-cap');
+  cap.setAttribute('aria-pressed', String(state.capOn));
+  cap.disabled = !SpeechRec || state.listenOnly;
+  if (!SpeechRec) cap.title = 'Live captions need the Web Speech API (Chrome, Edge or Safari)';
+  const rb = $('#btn-rec');
+  rb.setAttribute('aria-pressed', String(!!state.rec));
+  rb.textContent = state.rec ? `Stop recording ${fmtDur(Date.now() - state.rec.start)}` : 'Record';
+  rb.disabled = typeof window.MediaRecorder !== 'function' || !state.ctx;
   updateLocalTile();
 }
 
@@ -1593,7 +1889,7 @@ const layerEls = {};
 function buildLayers() {
   const defs = [
     ['ws', 'Signaling', 'WebSocket to a server', 'Finds people and relays handshakes. Never carries your voice.', '--c-ws'],
-    ['media', 'Audio', 'WebRTC, SRTP over UDP', 'Opus audio, encrypted, sent straight to each person.', '--c-media'],
+    ['media', 'Media', 'WebRTC, SRTP over UDP', 'Opus voice plus screen or camera video, encrypted, straight to each person.', '--c-media'],
     ['dc', 'Data', 'RTCDataChannel, SCTP', 'Chat, names, mute state and pings, also peer to peer.', '--c-dc'],
   ];
   $('#layers').replaceChildren(...defs.map(([k, title, proto, what, color]) => {
@@ -1609,12 +1905,13 @@ function renderLayers() {
   const c = state.counters, vis = visiblePeers();
   const audio = vis.filter((r) => r.stream && isIceUp(r.steps.media.ice)).length;
   const dcs = vis.filter((r) => r.conn && r.conn.open).length;
-  const up = vis.reduce((a, r) => a + r.kbpsUp, 0), down = vis.reduce((a, r) => a + r.kbpsDown, 0);
+  const up = vis.reduce((a, r) => a + r.kbpsUp + r.vkbpsUp, 0), down = vis.reduce((a, r) => a + r.kbpsDown + r.vkbpsDown, 0);
   const L = layerEls;
   L.ws.stat.textContent = { offline: 'Offline', connecting: 'Connecting', up: 'Connected', down: 'Disconnected' }[state.sig];
   L.ws.detail.textContent = `${c.wsOut}\u2191 ${c.wsIn}\u2193 msgs, ${fmtBytes(c.wsBytesOut + c.wsBytesIn)}`;
   L.ws.card.classList.toggle('active', state.sig === 'up' || state.sig === 'connecting');
-  L.media.stat.textContent = `${audio} live link${audio === 1 ? '' : 's'}`;
+  const vids = vis.filter((r) => r.vcard).length + (state.video ? state.video.calls.size : 0);
+  L.media.stat.textContent = `${audio} voice${vids ? `, ${vids} video` : ''}`;
   L.media.detail.textContent = `\u2191${up.toFixed(0)} \u2193${down.toFixed(0)} kbps`;
   L.media.card.classList.toggle('active', audio > 0);
   L.dc.stat.textContent = `${dcs} open`;
@@ -1626,7 +1923,7 @@ function renderLayers() {
     const N = vis.length + 1, links = (N * (N - 1)) / 2;
     ml.textContent = N === 1
       ? 'You are alone in the room. Each person who joins adds a direct link to everyone already here.'
-      : `Full mesh: ${N} people need ${links} direct link${links === 1 ? '' : 's'} in total. You upload ${vis.length} separate cop${vis.length === 1 ? 'y' : 'ies'} of your voice${up >= 1 ? `, about ${up.toFixed(0)} kbps` : ''}, which is why mesh rooms stay small.`;
+      : `Full mesh: ${N} people need ${links} direct link${links === 1 ? '' : 's'} in total. You upload ${vis.length} separate cop${vis.length === 1 ? 'y' : 'ies'} of your voice${state.video ? ' and of your video' : ''}${up >= 1 ? `, about ${up.toFixed(0)} kbps` : ''}, which is why mesh rooms stay small.`;
   } else ml.textContent = 'Join a room and watch the three layers come alive in order: signaling first, then audio and data.';
 
   const banner = $('#sig-banner');
@@ -1681,10 +1978,13 @@ function renderPcards() {
       h('div', { class: 'pc-head' }, dot, h('b', { text: r.nick || `Slot ${r.slot}` }), h('span', { class: 'muted', text: r.visible ? `slot ${r.slot}` : `slot ${r.slot}, handshaking` })),
       lane('audio', r.steps.media),
       lane('data', r.steps.data),
+      r.steps.video ? lane('video', r.steps.video) : null,
       h('div', { class: 'pc-stats' },
         h('span', { text: 'Path' }), h('b', { class: r.path && r.path.relay ? 'relay' : '', text: r.path ? `${r.path.text} (${r.path.detail})` : 'not chosen yet' }),
-        h('span', { text: 'Round trip' }), h('b', { text: r.rtt != null ? `${r.rtt} ms over the data channel` : 'measuring' }),
-        h('span', { text: 'Audio' }), h('b', { text: `\u2191 ${r.kbpsUp.toFixed(0)} kbps, \u2193 ${r.kbpsDown.toFixed(0)} kbps, ${r.loss} packets lost` })));
+        h('span', { text: 'Round trip' }), h('b', {}, r.rtt != null ? `${r.rtt} ms over the data channel` : 'measuring', sparkline(r.hist.map((x) => x.rtt), 's-rtt')),
+        h('span', { text: 'Audio' }), h('b', {}, `\u2191 ${r.kbpsUp.toFixed(0)} kbps, \u2193 ${r.kbpsDown.toFixed(0)} kbps, ${r.loss} packets lost`, sparkline(r.hist.map((x) => x.kbps), 's-kbps')),
+        r.vkbpsDown || r.vkbpsUp ? h('span', { text: 'Video' }) : null,
+        r.vkbpsDown || r.vkbpsUp ? h('b', { text: `\u2191 ${r.vkbpsUp.toFixed(0)} kbps, \u2193 ${r.vkbpsDown.toFixed(0)} kbps` }) : null));
   }));
 }
 
@@ -1702,15 +2002,20 @@ function dirty() { if (!flushQueued) { flushQueued = true; requestAnimationFrame
 function flush() {
   flushQueued = false;
   renderTopology(); renderLayers(); renderSlots(); renderPcards(); renderTopbar();
+  renderAudioGraph(); renderTransfers(); renderMap();
 }
 
 /* =====================================================================
    Wiring
    ===================================================================== */
 function copyInvite() {
-  const link = `${location.href.split('#')[0]}#${state.room}`;
+  const link = inviteLink();
   const btn = $('#btn-invite');
-  const ok = () => { btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Copy invite link'; }, 1600); };
+  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+    navigator.share({ title: 'Mesh Voice', text: `Join my voice room \u201c${state.room}\u201d`, url: link }).catch(() => {});
+    return;
+  }
+  const ok = () => { btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Invite'; }, 1600); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok, () => window.prompt('Copy this invite link:', link));
   else window.prompt('Copy this invite link:', link);
 }
@@ -1736,6 +2041,7 @@ function bind() {
     if (!text || !state.joined) return;
     inp.value = '';
     addChat({ author: state.nick, text, mine: true, hue: hueOf(state.nick) });
+    state.typingAt = 0;
     if (!broadcast({ t: 'chat', text })) addChat({ system: true, text: 'Nobody else is in the room to receive that yet.' });
   });
 
@@ -1745,6 +2051,7 @@ function bind() {
     if (e.code === 'Space' && state.ptt) { e.preventDefault(); if (!e.repeat) setPttHeld(true); }
     else if (e.key === 'm' || e.key === 'M') toggleMute();
     else if (e.key === 'd' || e.key === 'D') toggleDeafen();
+    else if (/^[1-6]$/.test(e.key)) react(REACTIONS[Number(e.key) - 1]);
   });
   document.addEventListener('keyup', (e) => { if (e.code === 'Space' && state.ptt) { e.preventDefault(); setPttHeld(false); } });
   window.addEventListener('blur', () => setPttHeld(false));
@@ -1768,6 +2075,7 @@ function bind() {
   $('#btn-pause').addEventListener('click', () => { state.inspPaused = !state.inspPaused; if (!state.inspPaused) state.skipped = 0; renderPause(); });
   $('#btn-clear').addEventListener('click', () => { $('#log').replaceChildren(); });
 
+  bindExtras();
   navigator.mediaDevices && navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', () => { if (state.joined) populateMics(); });
   window.addEventListener('pagehide', () => {
     if (!state.joined) return;
@@ -1776,12 +2084,874 @@ function bind() {
   });
 }
 
+/* =====================================================================
+   Extras. GitHub Pages serves this file over HTTPS, which is what
+   unlocks screen capture, wake lock, crypto, notifications and more.
+   ===================================================================== */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const REACTIONS = ['\u{1F44D}', '\u{1F602}', '\u{1F389}', '\u2764\uFE0F', '\u{1F62E}', '\u{1F44F}'];
+const SPATIAL = { width: 16, height: 10, ref: 1.5, rolloff: 1.6 };   // the room map is 16 m by 10 m
+const BASE_TITLE = document.title;
+const MSG_GROUP = { ping: 'ping', pong: 'ping', typing: 'ping', pos: 'live', cap: 'live', fchunk: 'chunk' };
+const MSG_EXPLAIN = { pos: 'POS', react: 'REACT', cap: 'CAP', typing: 'TYPING', video: 'VIDEO_MSG', vreq: 'VIDEO_MSG', rec: 'REC', file: 'FILE', fget: 'FILE', fchunk: 'CHUNK', fdone: 'CHUNK', fcancel: 'FILE' };
+const CAP_LANGS = [['en-US', 'English'], ['ro-RO', 'Română'], ['es-ES', 'Español'], ['fr-FR', 'Français'], ['de-DE', 'Deutsch'], ['it-IT', 'Italiano'], ['pt-BR', 'Português'], ['hu-HU', 'Magyar']];
+const fmtDur = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+
+/* ---------- saved settings (localStorage works on GitHub Pages) ---------- */
+const PREFS_KEY = 'meshvoice.prefs.v1';
+function loadPrefs() {
+  try { const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch { return {}; }
+}
+function savePrefs() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({
+      nick: state.nick || cleanNick($('#nick').value), ec: $('#opt-ec').checked, ns: $('#opt-ns').checked,
+      spatial: state.spatial, view: state.view, capLang: state.capLang, notify: state.notify,
+    }));
+  } catch { /* storage disabled */ }
+}
+function applyPrefs(p) {
+  if (typeof p.nick === 'string' && p.nick.trim()) $('#nick').value = cleanNick(p.nick);
+  if (typeof p.ec === 'boolean') $('#opt-ec').checked = p.ec;
+  if (typeof p.ns === 'boolean') $('#opt-ns').checked = p.ns;
+  state.spatial = p.spatial === true;
+  state.view = p.view === 'map' ? 'map' : 'tiles';
+  state.notify = p.notify === true && 'Notification' in window && Notification.permission === 'granted';
+  const langs = CAP_LANGS.map((l) => l[0]);
+  const nav = String(navigator.language || 'en-US');
+  state.capLang = langs.includes(p.capLang) ? p.capLang
+    : langs.find((l) => l.toLowerCase() === nav.toLowerCase()) || langs.find((l) => l.slice(0, 2) === nav.slice(0, 2).toLowerCase()) || 'en-US';
+}
+function storageOk() { try { localStorage.setItem('meshvoice.t', '1'); localStorage.removeItem('meshvoice.t'); return true; } catch { return false; } }
+
+/* ---------- what this browser supports ---------- */
+function renderCaps() {
+  const md = navigator.mediaDevices || {};
+  const caps = [
+    ['HTTPS (secure context)', window.isSecureContext, 'Required for the mic, camera, screen, crypto and wake lock'],
+    ['Screen sharing', !!md.getDisplayMedia, 'getDisplayMedia()'],
+    ['Camera', !!md.getUserMedia, 'getUserMedia({ video })'],
+    ['Proximity audio', typeof window.PannerNode === 'function', 'Web Audio PannerNode with HRTF'],
+    ['Live captions', !!SpeechRec, 'Web Speech API'],
+    ['Call recording', typeof window.MediaRecorder === 'function', 'MediaRecorder'],
+    ['File fingerprints', !!(window.crypto && crypto.subtle), 'SubtleCrypto SHA-256'],
+    ['Keep screen awake', 'wakeLock' in navigator, 'Screen Wake Lock API'],
+    ['Share sheet', !!navigator.share, 'Web Share API'],
+    ['Background alerts', 'Notification' in window, 'Notifications API'],
+    ['Pop-out video', !!document.pictureInPictureEnabled, 'Picture-in-Picture API'],
+    ['Saved settings', storageOk(), 'localStorage'],
+  ];
+  $('#caps').replaceChildren(...caps.map(([name, ok, api]) => h('li', { class: `cap${ok ? '' : ' no'}` },
+    h('b', { text: name }), h('span', { text: ok ? api : `${api}, not available here` }))));
+}
+
+/* ---------- proximity audio and the room map ---------- */
+function defaultPos(slot) {
+  const a = ((slot - 1) / CFG.maxSlots) * Math.PI * 2 - Math.PI / 2;
+  return { x: 0.5 + 0.3 * Math.cos(a), y: 0.5 + 0.3 * Math.sin(a) };
+}
+const clampPos = (v) => Math.min(0.97, Math.max(0.03, v));
+function validPos(p) {
+  return p && typeof p.x === 'number' && typeof p.y === 'number' && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: clampPos(p.x), y: clampPos(p.y) } : null;
+}
+const toMeters = (p) => ({ x: (p.x - 0.5) * SPATIAL.width, z: (p.y - 0.5) * SPATIAL.height });
+const posOf = (r) => r.pos || defaultPos(r.slot);
+const spatialGain = (d) => SPATIAL.ref / (SPATIAL.ref + SPATIAL.rolloff * (Math.max(d, SPATIAL.ref) - SPATIAL.ref));
+
+function updateSpatial() {
+  const ctx = state.ctx;
+  if (!ctx) return;
+  const me = toMeters(state.myPos);
+  try {
+    const L = ctx.listener;   // facing "up" the map, which is -z
+    if (L.positionX) { L.positionX.value = me.x; L.positionY.value = 0; L.positionZ.value = me.z; } else if (L.setPosition) L.setPosition(me.x, 0, me.z);
+    for (const r of state.peers.values()) {
+      if (!r.panner) continue;
+      const p = toMeters(posOf(r));
+      if (r.panner.positionX) { r.panner.positionX.value = p.x; r.panner.positionY.value = 0; r.panner.positionZ.value = p.z; } else r.panner.setPosition(p.x, 0, p.z);
+    }
+  } catch { /* very old Web Audio */ }
+  dirty();
+}
+function applyOutput(r) {
+  if (!r.audio) return;
+  const spatial = state.spatial && !!r.panner && !!state.master;
+  r.audio.volume = r.volume;
+  r.audio.muted = state.deafened || spatial;   // in spatial mode the panner plays it instead
+  if (r.gain) r.gain.gain.value = r.volume;
+  if (r.panner) {
+    try { r.panner.disconnect(); } catch { /* not connected */ }
+    if (spatial) r.panner.connect(state.master);
+  }
+}
+function applyAllOutput() {
+  if (state.master) state.master.gain.value = state.deafened ? 0 : 1;
+  for (const r of state.peers.values()) applyOutput(r);
+}
+function setSpatial(on) {
+  state.spatial = on;
+  $('#opt-spatial').checked = on;
+  applyAllOutput(); updateSpatial(); placeMe(); savePrefs();
+  if (state.joined) inspLog({ chan: 'media', dir: 'local', type: on ? 'SPATIAL ON' : 'SPATIAL OFF', summary: on ? 'Voices now go through Web Audio panners placed by the room map' : 'Voices play straight through <audio> elements again', explain: 'SPATIAL', color: 'media' });
+}
+function setView(v) {
+  state.view = v === 'map' ? 'map' : 'tiles';
+  $('#tiles').hidden = state.view === 'map';
+  $('#map-wrap').hidden = state.view !== 'map';
+  $('#view-tiles').setAttribute('aria-pressed', String(state.view === 'tiles'));
+  $('#view-map').setAttribute('aria-pressed', String(state.view === 'map'));
+  savePrefs();
+}
+function makeToken(isMe) {
+  const els = { ini: h('span', { class: 'tok-ini' }), name: h('span', { class: 'tok-name' }), cap: h('span', { class: 'tok-cap' }) };
+  return { el: h('div', { class: `token${isMe ? ' me' : ''}` }, els.cap, els.ini, els.name), els };
+}
+function ensureToken(r) {
+  if (r.token) return;
+  const t = makeToken(false);
+  t.el.setAttribute('aria-hidden', 'true');
+  r.token = t.el; r.tokEls = t.els;
+  $('#roommap').append(t.el);
+  placeToken(r);
+}
+function placeToken(r) {
+  if (!r.token) return;
+  const p = posOf(r);
+  r.token.style.left = `${(p.x * 100).toFixed(2)}%`;
+  r.token.style.top = `${(p.y * 100).toFixed(2)}%`;
+  r.token.style.setProperty('--hue', hueOf(r.nick || r.id));
+  r.tokEls.ini.textContent = r.nick ? initials(r.nick) : String(r.slot);
+  r.tokEls.name.textContent = r.nick || `Slot ${r.slot}`;
+}
+function createMyToken() {
+  const t = makeToken(true);
+  const map = $('#roommap');
+  state.myToken = t.el; state.myTokEls = t.els;
+  t.el.tabIndex = 0;
+  t.el.setAttribute('role', 'button');
+  t.el.setAttribute('aria-label', 'Your position in the room. Drag it, or use the arrow keys.');
+  t.el.style.setProperty('--hue', hueOf(state.nick));
+  t.els.ini.textContent = initials(state.nick);
+  t.els.name.textContent = 'You';
+  map.append(t.el);
+  t.el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { t.el.setPointerCapture(e.pointerId); } catch { /* ignore */ } state.dragging = true; });
+  t.el.addEventListener('pointermove', (e) => {
+    if (!state.dragging) return;
+    const rect = map.getBoundingClientRect();
+    moveMe((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+  });
+  const end = () => { if (state.dragging) { state.dragging = false; sendPos(true); } };
+  t.el.addEventListener('pointerup', end);
+  t.el.addEventListener('pointercancel', end);
+  t.el.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 0.08 : 0.025;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    moveMe(state.myPos.x + d[0], state.myPos.y + d[1]);
+  });
+  placeMe();
+}
+function placeMe() {
+  const t = state.myToken;
+  const ring = $('#map-range');
+  if (!t) { ring.hidden = true; return; }
+  const left = `${(state.myPos.x * 100).toFixed(2)}%`, top = `${(state.myPos.y * 100).toFixed(2)}%`;
+  if (t.style.left !== left) t.style.left = left;
+  if (t.style.top !== top) t.style.top = top;
+  ring.hidden = !state.spatial;
+  const radius = SPATIAL.ref + (SPATIAL.ref / 0.5 - SPATIAL.ref) / SPATIAL.rolloff;   // where a voice drops to half volume
+  ring.style.width = `${(((radius * 2) / SPATIAL.width) * 100).toFixed(1)}%`;
+  ring.style.left = left; ring.style.top = top;
+}
+function moveMe(x, y) {
+  state.myPos = { x: clampPos(x), y: clampPos(y) };
+  placeMe(); updateSpatial(); sendPos(false);
+}
+function sendPos(force) {
+  const now = performance.now();
+  clearTimeout(state.posTimer);
+  if (!force && now - state.posSentAt < CFG.posEvery) { state.posTimer = setTimeout(() => sendPos(true), CFG.posEvery); return; }
+  state.posSentAt = now;
+  broadcast({ t: 'pos', x: Number(state.myPos.x.toFixed(3)), y: Number(state.myPos.y.toFixed(3)) });
+}
+function renderMap() {
+  if (!state.joined) return;
+  for (const r of visiblePeers()) if (!r.token) ensureToken(r);
+  placeMe();
+}
+
+/* ---------- reactions ---------- */
+function floatOn(el, emoji) {
+  if (!el) return;
+  const f = h('span', { class: 'float', text: emoji, 'aria-hidden': 'true' });
+  f.style.left = `${20 + Math.random() * 50}%`;
+  el.append(f);
+  setTimeout(() => f.remove(), 1700);
+}
+function react(emoji) {
+  if (!state.joined || !REACTIONS.includes(emoji)) return;
+  const now = Date.now();
+  if (now - state.reactAt < 250) return;
+  state.reactAt = now;
+  floatOn(state.localTile, emoji); floatOn(state.myToken, emoji);
+  broadcast({ t: 'react', e: emoji });
+}
+
+/* ---------- live captions (Web Speech API) ---------- */
+function showCaption(r, text, final) {
+  const holder = r || state;
+  const el = r ? r.tileEls && r.tileEls.cap : state.localTileEls && state.localTileEls.cap;
+  const tok = r ? r.tokEls && r.tokEls.cap : state.myTokEls && state.myTokEls.cap;
+  for (const x of [el, tok]) if (x) { x.textContent = text; x.classList.toggle('interim', !final); }
+  if (el) el.hidden = false;
+  clearTimeout(holder.capTimer);
+  holder.capTimer = setTimeout(() => { if (el) { el.hidden = true; el.textContent = ''; } if (tok) tok.textContent = ''; }, final ? 4500 : 6000);
+}
+function startCaptions() {
+  if (!SpeechRec || state.capOn || !state.joined) return;
+  if (!state.capWarned) {
+    state.capWarned = true;
+    showNotice('Captions use your browser\u2019s speech recognition. In Chrome and Edge your speech is sent to Google or Microsoft to be transcribed. Only the resulting text goes to the room.');
+  }
+  const rec = new SpeechRec();
+  rec.lang = state.capLang; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = (e) => {
+    let text = '', final = false;
+    for (let i = e.resultIndex; i < e.results.length; i++) { text += e.results[i][0].transcript; if (e.results[i].isFinal) final = true; }
+    text = Array.from(text.trim()).slice(0, 300).join('');
+    if (!text || isMicMuted()) return;
+    showCaption(null, text, final);
+    const now = performance.now();
+    if (final || now - state.capSentAt > 350) { state.capSentAt = now; broadcast({ t: 'cap', text, final }); }
+  };
+  rec.onerror = (e) => {
+    if (['not-allowed', 'service-not-allowed', 'language-not-supported'].includes(e.error)) {
+      stopCaptions();
+      showNotice(e.error === 'language-not-supported' ? 'Your browser can\u2019t caption that language. Pick another one.' : 'Captions are blocked: the browser didn\u2019t allow speech recognition.');
+    }
+  };
+  rec.onend = () => {   // Chrome stops after a pause in speech, so keep restarting while captions are on
+    if (state.capOn && state.capRec === rec && state.joined) setTimeout(() => { if (state.capOn && state.capRec === rec) { try { rec.start(); } catch { /* already running */ } } }, 250);
+  };
+  state.capRec = rec; state.capOn = true;
+  try { rec.start(); } catch { /* ignore */ }
+  inspLog({ chan: 'app', dir: 'local', type: 'CAPTIONS', summary: `Live captions on (${state.capLang}). Only text is sent to the room.`, explain: 'CAP' });
+  renderControls();
+}
+function stopCaptions() {
+  const rec = state.capRec;
+  state.capOn = false; state.capRec = null;
+  if (rec) { try { rec.abort(); } catch { /* ignore */ } }
+  if (state.localTileEls) renderControls();
+}
+
+/* ---------- recording (MediaRecorder on a Web Audio mix) ---------- */
+function pickMime() {
+  if (typeof window.MediaRecorder !== 'function' || !MediaRecorder.isTypeSupported) return '';
+  return ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
+}
+function startRec() {
+  if (state.rec || !state.ctx || typeof window.MediaRecorder !== 'function' || !state.joined) return;
+  const ctx = state.ctx;
+  const dest = ctx.createMediaStreamDestination();
+  const micGain = ctx.createGain();
+  micGain.gain.value = isMicMuted() ? 0 : 1;   // the meter clone never mutes, so gate it here
+  if (state.localSource) state.localSource.connect(micGain);
+  micGain.connect(dest);
+  for (const r of state.peers.values()) if (r.source) r.source.connect(dest);
+  const mime = pickMime();
+  let mr;
+  try { mr = new MediaRecorder(dest.stream, mime ? { mimeType: mime } : undefined); }
+  catch (e) { inspLog({ chan: 'media', dir: 'local', type: 'REC', summary: `Recording failed to start (${e.name || 'error'})`, level: 'err', color: 'media' }); return; }
+  const rec = { mr, dest, micGain, chunks: [], start: Date.now(), mime: mr.mimeType || mime || 'audio/webm', autoDownload: false, finished: false };
+  mr.ondataavailable = (e) => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+  mr.onstop = () => finishRec(rec);
+  mr.start(1000);
+  state.rec = rec;
+  broadcast({ t: 'rec', on: true });
+  addChat({ system: true, text: 'You started recording. Everyone in the room can see that you are recording.' });
+  inspLog({ chan: 'media', dir: 'local', type: 'REC START', summary: `Recording a local mix with MediaRecorder (${rec.mime})`, explain: 'REC', color: 'media' });
+  renderControls();
+}
+function stopRec(autoDownload = false) {
+  const rec = state.rec;
+  if (!rec) return;
+  state.rec = null;
+  rec.autoDownload = autoDownload;
+  try { rec.mr.stop(); } catch { finishRec(rec); }
+  for (const r of state.peers.values()) if (r.source) { try { r.source.disconnect(rec.dest); } catch { /* ignore */ } }
+  if (state.localSource) { try { state.localSource.disconnect(rec.micGain); } catch { /* ignore */ } }
+  try { rec.micGain.disconnect(); } catch { /* ignore */ }
+  broadcast({ t: 'rec', on: false });
+  if (state.joined) { addChat({ system: true, text: 'You stopped recording.' }); renderControls(); }
+}
+function finishRec(rec) {
+  if (rec.finished) return;
+  rec.finished = true;
+  const blob = new Blob(rec.chunks, { type: rec.mime });
+  const dur = fmtDur(Date.now() - rec.start);
+  const ext = rec.mime.includes('mp4') ? 'm4a' : rec.mime.includes('ogg') ? 'ogg' : 'webm';
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const name = `mesh-voice-${state.room || 'call'}-${stamp}.${ext}`;
+  const url = URL.createObjectURL(blob);
+  state.blobUrls.push(url);
+  const a = h('a', { class: 'btn sm primary', href: url, download: name, text: 'Download recording' });
+  inspLog({ chan: 'media', dir: 'local', type: 'REC DONE', summary: `${dur} recorded, ${fmtBytes(blob.size)}. It exists only in this tab until you download it.`, explain: 'REC', color: 'media' });
+  if (rec.autoDownload || !state.joined) { document.body.append(a); a.click(); a.remove(); return; }
+  addChat({ system: true, node: h('span', { class: 'rec-ready' }, `Recording ready: ${dur}, ${fmtBytes(blob.size)}. `, a) });
+}
+function setRecording(r, on) {
+  if (on === r.recording) return;
+  r.recording = on;
+  const name = r.nick || `Slot ${r.slot}`;
+  addChat({ system: true, text: on ? `${name} is recording this call.` : `${name} stopped recording.` });
+  if (on) notify(`${name} started recording`, `Room \u201c${state.room}\u201d`);
+  updateTile(r);
+}
+
+/* ---------- screen and camera sharing ---------- */
+function videoCard({ title, stream, mine = false, camera = false, onStop, onHide }) {
+  const video = h('video', { autoplay: true, playsinline: true, muted: true });
+  video.muted = true;
+  video.srcObject = stream;
+  const p = video.play(); if (p && p.catch) p.catch(() => {});
+  const titleEl = h('span', { class: 'vtitle', text: title });
+  const btns = [];
+  if (document.pictureInPictureEnabled) btns.push(h('button', { class: 'btn sm', type: 'button', text: 'Pop out', onclick: () => {
+    const q = document.pictureInPictureElement === video ? document.exitPictureInPicture() : video.requestPictureInPicture();
+    if (q && q.catch) q.catch(() => {});
+  } }));
+  btns.push(h('button', { class: 'btn sm', type: 'button', text: 'Full screen', onclick: () => {
+    const q = video.requestFullscreen ? video.requestFullscreen() : video.webkitEnterFullscreen && video.webkitEnterFullscreen();
+    if (q && q.catch) q.catch(() => {});
+  } }));
+  btns.push(mine ? h('button', { class: 'btn sm danger', type: 'button', text: 'Stop', onclick: onStop })
+    : h('button', { class: 'btn sm', type: 'button', text: 'Hide', onclick: onHide }));
+  const el = h('figure', { class: `vcard${mine ? ' mine' : ''}${camera ? ' camera' : ''}` }, video, h('figcaption', {}, titleEl, h('span', { class: 'vbtns' }, btns)));
+  return { el, video, title: titleEl };
+}
+function updateStage() { const st = $('#stage'); st.hidden = !st.childElementCount; }
+
+async function startVideo(kind) {
+  if (!state.joined) return;
+  if (state.video) { const same = state.video.kind === kind; stopVideo(); if (same) return; }
+  let stream;
+  try {
+    stream = kind === 'screen'
+      ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false })
+      : await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } }, audio: false });
+  } catch (e) {
+    if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') showNotice(`Couldn\u2019t start ${kind === 'screen' ? 'screen sharing' : 'the camera'} (${e.name || 'error'}).`);
+    inspLog({ chan: 'media', dir: 'local', type: 'VIDEO', summary: `${kind === 'screen' ? 'Screen sharing' : 'Camera'} not started (${(e && e.name) || 'error'})`, level: 'warn', color: 'media' });
+    return;
+  }
+  if (!state.joined) { stream.getTracks().forEach((t) => t.stop()); return; }
+  const track = stream.getVideoTracks()[0];
+  if (track && kind === 'screen' && 'contentHint' in track) track.contentHint = 'detail';   // favour sharp text over smooth motion
+  state.video = { stream, kind, calls: new Map(), card: null };
+  if (track) track.addEventListener('ended', () => { if (state.video && state.video.stream === stream) stopVideo(); });
+  state.video.card = videoCard({ title: kind === 'screen' ? 'You are sharing your screen' : 'Your camera', stream, mine: true, camera: kind === 'camera', onStop: stopVideo });
+  $('#stage').append(state.video.card.el);
+  updateStage();
+  inspLog({ chan: 'media', dir: 'local', type: 'VIDEO START', summary: `${kind === 'screen' ? 'Screen' : 'Camera'}${track && track.label ? ` (${track.label})` : ''}: opening a one-way call to each person`, explain: 'VIDEO', color: 'media' });
+  for (const r of visiblePeers()) sendVideoTo(r);
+  broadcast({ t: 'video', on: true, src: kind });
+  renderControls(); dirty();
+}
+function sendVideoTo(r) {
+  const v = state.video;
+  if (!v || !state.peer || state.peer.disconnected || v.calls.has(r.id)) return;
+  const call = state.peer.call(r.id, v.stream, { metadata: { kind: 'video', src: v.kind } });
+  if (!call) return;
+  if (call.connectionId) state.connLanes.set(call.connectionId, 'video');
+  r.steps.video = newSteps();
+  v.calls.set(r.id, call);
+  watchPC(r, call, 'video');
+  call.on('error', (e) => inspLog({ chan: 'media', dir: 'local', type: 'VIDEO ERROR', peerId: r.id, summary: `${label(r)}: ${e && e.type ? e.type : 'error'}`, level: 'err', color: 'media' }));
+}
+function stopVideo() {
+  const v = state.video;
+  if (!v) return;
+  state.video = null;
+  for (const c of v.calls.values()) retire(c);
+  v.stream.getTracks().forEach((t) => t.stop());
+  if (v.card) { if (document.pictureInPictureElement === v.card.video) document.exitPictureInPicture().catch(() => {}); v.card.el.remove(); }
+  updateStage();
+  broadcast({ t: 'video', on: false, src: v.kind });
+  inspLog({ chan: 'media', dir: 'local', type: 'VIDEO STOP', summary: `Stopped ${v.kind === 'screen' ? 'screen sharing' : 'the camera'} and closed ${v.calls.size} video connection${v.calls.size === 1 ? '' : 's'}`, explain: 'VIDEO', color: 'media' });
+  if (state.localTileEls) renderControls();
+  dirty();
+}
+function onIncomingVideo(call, meta) {
+  const r = ensurePeer(call.peer);
+  r.known = true;
+  if (r.vin && r.vin !== call) { retire(r.vin); removeRemoteVideo(r); }
+  r.vin = call;
+  r.vsrc = meta.src === 'camera' ? 'camera' : 'screen';
+  r.videoOn = true;
+  if (call.connectionId) state.connLanes.set(call.connectionId, 'video');
+  call.answer();   // receive only: nothing is sent back on this connection
+  watchPC(r, call, 'video');
+  call.on('stream', (s) => { if (r.vin === call && !r.gone) showRemoteVideo(r, s); });
+  call.on('close', () => { if (r.vin === call) { r.vin = null; removeRemoteVideo(r); updateTile(r); } });
+  updateTile(r);
+}
+const videoTitle = (r) => `${r.nick || `Slot ${r.slot}`}\u2019s ${r.vsrc === 'camera' ? 'camera' : 'screen'}`;
+function showRemoteVideo(r, stream) {
+  if (r.vcard && r.vcard.video.srcObject === stream) return;
+  removeRemoteVideo(r);
+  r.vcard = videoCard({ title: videoTitle(r), stream, camera: r.vsrc === 'camera', onHide: () => { const c = r.vin; r.vin = null; retire(c); removeRemoteVideo(r); updateTile(r); } });
+  $('#stage').append(r.vcard.el);
+  updateStage();
+  inspLog({ chan: 'media', dir: 'in', type: 'VIDEO', peerId: r.id, summary: `Receiving ${videoTitle(r)}`, explain: 'VIDEO', color: 'media' });
+  r.videoOn = true;
+  updateTile(r);
+}
+function removeRemoteVideo(r) {
+  if (r.vcard) {
+    const v = r.vcard.video;
+    if (document.pictureInPictureElement === v) document.exitPictureInPicture().catch(() => {});
+    v.srcObject = null;
+    r.vcard.el.remove();
+    r.vcard = null;
+  }
+  updateStage();
+  dirty();
+}
+async function videoRate(pc, type, field, r, key) {
+  try {
+    const rep = await pc.getStats();
+    let b = 0;
+    rep.forEach((x) => { if (x.type === type && (x.kind === 'video' || x.mediaType === 'video')) b += x[field] || 0; });
+    const now = performance.now(), prev = r[key];
+    r[key] = { t: now, b };
+    if (!prev) return 0;
+    const dt = (now - prev.t) / 1000;
+    return dt > 0 ? Math.max(0, ((b - prev.b) * 8) / 1000 / dt) : 0;
+  } catch { return 0; }
+}
+
+/* ---------- peer-to-peer file sharing ---------- */
+function newId() { const a = new Uint8Array(8); crypto.getRandomValues(a); return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join(''); }
+function b64FromBuf(buf) {
+  const u = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function bufFromB64(b) { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function sha256Hex(buf) {
+  if (!(window.crypto && crypto.subtle)) return null;
+  const d = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+function cleanFileName(n) {
+  const s = String(n ?? '').replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e]/g, '_').trim();
+  return Array.from(s).slice(0, 120).join('') || 'file';
+}
+const cleanMime = (m) => (typeof m === 'string' && /^[\w.+-]{1,40}\/[\w.+-]{1,60}$/.test(m) ? m.toLowerCase() : 'application/octet-stream');
+const fileTag = (m) => (m.startsWith('image/') ? 'IMG' : m.startsWith('audio/') ? 'AUD' : m.startsWith('video/') ? 'VID' : m === 'application/pdf' ? 'PDF'
+  : /zip|compressed|tar|gzip|7z|rar/.test(m) ? 'ZIP' : m.startsWith('text/') ? 'TXT' : 'FILE');
+
+function fileCard(info) {
+  const status = h('div', { class: 'file-status' });
+  const bar = h('div', { class: 'file-bar', hidden: true }, h('div'));
+  const actions = h('div', { class: 'file-actions' });
+  const preview = h('div', { class: 'file-preview' });
+  const el = h('div', { class: 'file-card' },
+    h('div', { class: 'file-icon', 'aria-hidden': 'true', text: fileTag(info.mime) }),
+    h('div', { class: 'file-body' },
+      h('div', { class: 'file-name', text: info.name }),
+      h('div', { class: 'file-meta', text: `${fmtBytes(info.size)}${info.mime !== 'application/octet-stream' ? `, ${info.mime}` : ''}` }),
+      bar, status, actions, preview));
+  return {
+    el,
+    status(t, cls = '') { status.textContent = t; status.className = `file-status${cls ? ` ${cls}` : ''}`; },
+    progress(f) { if (f == null) { bar.hidden = true; return; } bar.hidden = false; bar.firstChild.style.width = `${(f * 100).toFixed(1)}%`; },
+    actions(...nodes) { actions.replaceChildren(...nodes.filter(Boolean)); },
+    preview(node) { preview.replaceChildren(node); },
+  };
+}
+function senderStatus(entry) {
+  const active = [...entry.sending.values()].map((tr) => { const r = state.peers.get(tr.peerId); return `${r && r.nick ? r.nick : 'someone'} ${Math.floor((tr.done / tr.size) * 100)}%`; });
+  const bits = [];
+  if (active.length) bits.push(`Sending to ${active.join(', ')}`);
+  if (entry.delivered.size) bits.push(`Sent to ${[...entry.delivered].join(', ')}`);
+  return bits.join('. ') || 'Offered to the room. Nothing is sent until someone downloads it.';
+}
+async function shareFiles(list) {
+  if (!state.joined) return;
+  for (const file of list) {
+    if (!file || !file.size) continue;
+    const name = cleanFileName(file.name);
+    if (file.size > CFG.maxFile) { addChat({ system: true, text: `\u201c${name}\u201d is over 100 MB, the limit for peer-to-peer sharing here.` }); continue; }
+    const entry = { id: newId(), file, name, size: file.size, mime: cleanMime(file.type), hash: null, sending: new Map(), delivered: new Set() };
+    entry.card = fileCard(entry);
+    entry.card.status('Computing the SHA-256 fingerprint\u2026');
+    state.files.set(entry.id, entry);
+    addChat({ author: state.nick, mine: true, hue: hueOf(state.nick), node: entry.card.el });
+    try { entry.hash = await sha256Hex(await file.arrayBuffer()); } catch { entry.hash = null; }
+    if (!state.joined) return;
+    const n = broadcast({ t: 'file', id: entry.id, name: entry.name, size: entry.size, mime: entry.mime, hash: entry.hash });
+    entry.card.status(n ? senderStatus(entry) : 'Nobody else is in the room yet, so nobody can download it.');
+    inspLog({ chan: 'app', dir: 'local', type: 'FILE OFFER', summary: `Offered \u201c${entry.name}\u201d (${fmtBytes(entry.size)}) to ${n} ${n === 1 ? 'person' : 'people'}. Nothing is sent until someone asks.`, explain: 'FILE' });
+  }
+}
+async function drain(conn, tr) {
+  const dc = conn && conn.dataChannel;
+  let waited = false;
+  while (conn && conn.open && !tr.cancelled && ((dc && dc.bufferedAmount > CFG.highWater) || (conn.bufferSize || 0) > 8)) {
+    if (!waited) { tr.waits++; waited = true; }
+    tr.buffered = dc ? dc.bufferedAmount : 0;
+    await new Promise((res) => setTimeout(res, 15));
+  }
+  tr.buffered = dc ? dc.bufferedAmount : 0;
+}
+async function serveFile(r, entry) {
+  const key = `out:${r.id}:${entry.id}`;
+  const tr = { key, dir: 'out', peerId: r.id, name: entry.name, size: entry.size, done: 0, chunks: 0, t0: performance.now(), buffered: 0, waits: 0, cancelled: false };
+  state.transfers.set(key, tr);
+  entry.sending.set(r.id, tr);
+  const total = Math.ceil(entry.size / CFG.chunk);
+  inspLog({ chan: 'dc', dir: 'out', type: 'FILE START', peerId: r.id, summary: `Sending \u201c${entry.name}\u201d to ${label(r)} in ${total} chunk${total === 1 ? '' : 's'}`, explain: 'CHUNK', color: 'dc' });
+  let ok = false;
+  try {
+    for (let off = 0, i = 0; off < entry.size; off += CFG.chunk, i++) {
+      if (r.gone || !state.joined || tr.cancelled) throw new Error('stopped');
+      await drain(r.conn, tr);
+      const buf = await entry.file.slice(off, off + CFG.chunk).arrayBuffer();
+      if (!send(r, { t: 'fchunk', id: entry.id, i, data: b64FromBuf(buf) })) throw new Error('channel closed');
+      tr.done = Math.min(entry.size, off + buf.byteLength);
+      tr.chunks = i + 1;
+      if (i % 8 === 0) entry.card.status(senderStatus(entry));
+    }
+    send(r, { t: 'fdone', id: entry.id });
+    ok = true;
+    entry.delivered.add(r.nick || `slot ${r.slot}`);
+    inspLog({ chan: 'dc', dir: 'out', type: 'FILE SENT', peerId: r.id, summary: `\u201c${entry.name}\u201d sent to ${label(r)}: ${tr.chunks} chunks, paused for backpressure ${tr.waits} time${tr.waits === 1 ? '' : 's'}`, explain: 'CHUNK', color: 'dc' });
+  } catch (e) {
+    inspLog({ chan: 'dc', dir: 'local', type: 'FILE STOPPED', peerId: r.id, summary: `Sending \u201c${entry.name}\u201d to ${label(r)} stopped (${e.message})`, level: 'warn', color: 'dc' });
+  } finally {
+    entry.sending.delete(r.id);
+    finishTransfer(key, ok);
+    if (state.joined) entry.card.status(senderStatus(entry));
+  }
+}
+function finishTransfer(key, ok) {
+  const tr = state.transfers.get(key);
+  if (!tr) return;
+  tr.finished = ok; tr.failed = !ok; tr.endedAt = performance.now();
+  setTimeout(() => { if (state.transfers.get(key) === tr) { state.transfers.delete(key); dirty(); } }, 8000);
+  dirty();
+}
+function onFileOffer(r, d) {
+  if (typeof d.id !== 'string' || !/^[0-9a-f]{16}$/.test(d.id)) return false;
+  if (!Number.isInteger(d.size) || d.size < 1 || d.size > CFG.maxFile) return false;
+  const key = `${r.id}:${d.id}`;
+  if (state.incoming.has(key)) return false;
+  if ([...state.incoming.values()].filter((x) => x.peerId === r.id).length >= 50) return false;
+  const inc = { key, peerId: r.id, id: d.id, name: cleanFileName(d.name), size: d.size, mime: cleanMime(d.mime),
+    hash: typeof d.hash === 'string' && /^[0-9a-f]{64}$/.test(d.hash) ? d.hash : null, state: 'offered', parts: null, received: 0, next: 0, t0: 0 };
+  inc.card = fileCard(inc);
+  inc.card.status(inc.hash ? 'Not downloaded. It will be checked against its SHA-256 fingerprint.' : 'Not downloaded.');
+  inc.card.actions(h('button', { class: 'btn sm primary', type: 'button', text: 'Download', onclick: () => requestFile(inc) }));
+  state.incoming.set(key, inc);
+  addChat({ author: r.nick || `Slot ${r.slot}`, hue: hueOf(r.nick || r.id), node: inc.card.el });
+  notify(r.nick || `Slot ${r.slot}`, `Shared a file: ${inc.name}`);
+  return true;
+}
+function requestFile(inc) {
+  const r = state.peers.get(inc.peerId);
+  if (!r || r.gone || !r.visible) { inc.card.status('The sender has left, so this file is no longer available.', 'bad'); inc.card.actions(); return; }
+  if (inc.state === 'receiving' || inc.state === 'checking') return;
+  Object.assign(inc, { state: 'receiving', parts: [], received: 0, next: 0, t0: performance.now() });
+  inc.card.actions(h('button', { class: 'btn sm', type: 'button', text: 'Cancel', onclick: () => { failIncoming(inc, 'Cancelled.'); send(r, { t: 'fcancel', id: inc.id }); } }));
+  inc.card.progress(0);
+  inc.card.status('Asking the sender\u2026');
+  state.transfers.set(`in:${inc.key}`, { key: `in:${inc.key}`, dir: 'in', peerId: r.id, name: inc.name, size: inc.size, done: 0, chunks: 0, t0: inc.t0, waits: 0 });
+  send(r, { t: 'fget', id: inc.id });
+  dirty();
+}
+function onFileGet(r, d) {
+  const entry = typeof d.id === 'string' ? state.files.get(d.id) : null;
+  if (!entry) { send(r, { t: 'fcancel', id: typeof d.id === 'string' ? d.id.slice(0, 16) : '' }); return; }
+  if (entry.sending.has(r.id)) return;
+  serveFile(r, entry);
+}
+function onFileChunk(r, d) {
+  const inc = typeof d.id === 'string' ? state.incoming.get(`${r.id}:${d.id}`) : null;
+  if (!inc || inc.state !== 'receiving') return false;
+  if (d.i !== inc.next || typeof d.data !== 'string' || d.data.length > 23000) { failIncoming(inc, 'The transfer arrived out of order.'); return false; }
+  let bytes;
+  try { bytes = bufFromB64(d.data); } catch { failIncoming(inc, 'A damaged chunk arrived.'); return false; }
+  inc.received += bytes.length;
+  if (inc.received > inc.size) { failIncoming(inc, 'More data arrived than the sender announced.'); return false; }
+  inc.parts.push(bytes);
+  inc.next++;
+  const f = inc.received / inc.size;
+  const secs = (performance.now() - inc.t0) / 1000;
+  inc.card.progress(f);
+  inc.card.status(`${Math.floor(f * 100)}%, ${fmtBytes(Math.round(inc.received / Math.max(secs, 0.001)))}/s`);
+  const tr = state.transfers.get(`in:${inc.key}`);
+  if (tr) { tr.done = inc.received; tr.chunks = inc.next; }
+  return true;
+}
+async function onFileDone(r, d) {
+  const inc = typeof d.id === 'string' ? state.incoming.get(`${r.id}:${d.id}`) : null;
+  if (!inc || inc.state !== 'receiving') return;
+  if (inc.received !== inc.size) { failIncoming(inc, 'The file arrived incomplete.'); return; }
+  inc.state = 'checking';
+  const blob = new Blob(inc.parts, { type: inc.mime });
+  inc.parts = null;
+  let verified = false;
+  if (inc.hash && window.crypto && crypto.subtle) {
+    inc.card.status('Checking the SHA-256 fingerprint\u2026');
+    verified = (await sha256Hex(await blob.arrayBuffer())) === inc.hash;
+    if (!verified) { failIncoming(inc, 'The fingerprint didn\u2019t match, so the file was discarded.'); return; }
+  }
+  inc.state = 'done';
+  const url = URL.createObjectURL(blob);
+  state.blobUrls.push(url);
+  const secs = (performance.now() - inc.t0) / 1000;
+  inc.card.progress(null);
+  inc.card.status(`${verified ? 'Fingerprint matches. ' : ''}Received in ${secs.toFixed(1)} s.`, 'ok');
+  inc.card.actions(h('a', { class: 'btn sm primary', href: url, download: inc.name, text: 'Save file' }));
+  if (/^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(inc.mime) && inc.size < 15 * 1024 * 1024) inc.card.preview(h('img', { src: url, alt: inc.name }));
+  finishTransfer(`in:${inc.key}`, true);
+  inspLog({ chan: 'dc', dir: 'in', type: 'FILE DONE', peerId: r.id, summary: `\u201c${inc.name}\u201d complete: ${inc.next} chunks${verified ? ', SHA-256 verified' : ''}`, explain: 'FILE', color: 'dc' });
+}
+function failIncoming(inc, why, canRetry = true) {
+  if (inc.state === 'failed' || inc.state === 'done') return;
+  inc.state = 'failed'; inc.parts = null;
+  inc.card.progress(null);
+  inc.card.status(why, 'bad');
+  inc.card.actions(canRetry ? h('button', { class: 'btn sm', type: 'button', text: 'Try again', onclick: () => requestFile(inc) }) : null);
+  finishTransfer(`in:${inc.key}`, false);
+}
+function onFileCancel(r, d) {
+  if (typeof d.id !== 'string') return;
+  const inc = state.incoming.get(`${r.id}:${d.id}`);
+  if (inc && inc.state === 'receiving') failIncoming(inc, 'The sender stopped the transfer.');
+  const entry = state.files.get(d.id);
+  const tr = entry && entry.sending.get(r.id);
+  if (tr) tr.cancelled = true;
+}
+function cancelTransfersWith(r) {
+  for (const inc of state.incoming.values()) {
+    if (inc.peerId !== r.id || inc.state === 'done') continue;
+    if (inc.state === 'receiving' || inc.state === 'checking') failIncoming(inc, 'The sender left before the transfer finished.', false);
+    else { inc.state = 'gone'; inc.card.status('The sender left, so this file is no longer available.', 'bad'); inc.card.actions(); }
+  }
+  for (const entry of state.files.values()) { const tr = entry.sending.get(r.id); if (tr) tr.cancelled = true; }
+}
+
+/* ---------- typing, alerts, unread count, wake lock ---------- */
+function renderTyping() {
+  const el = $('#typing');
+  const now = Date.now();
+  const names = visiblePeers().filter((r) => r.typingUntil > now).map((r) => r.nick || `Slot ${r.slot}`);
+  const t = !names.length ? '' : names.length === 1 ? `${names[0]} is typing\u2026` : names.length === 2 ? `${names[0]} and ${names[1]} are typing\u2026` : 'Several people are typing\u2026';
+  if (el.textContent !== t) el.textContent = t;
+}
+function notify(title, body) {
+  if (!document.hidden || !state.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, { body: String(body).slice(0, 140), tag: 'meshvoice' });
+    n.onclick = () => { window.focus(); n.close(); };
+  } catch { /* some phones only allow notifications from a service worker */ }
+}
+async function toggleAlerts() {
+  if (!('Notification' in window)) return;
+  if (state.notify) state.notify = false;
+  else {
+    let perm = Notification.permission;
+    if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }
+    state.notify = perm === 'granted';
+    if (!state.notify && state.joined) showNotice('Notifications are blocked for this site. You can allow them in your browser\u2019s site settings.');
+  }
+  savePrefs(); renderAlerts();
+}
+function renderAlerts() {
+  const b = $('#btn-alerts');
+  b.hidden = !('Notification' in window);
+  b.setAttribute('aria-pressed', String(state.notify));
+  b.textContent = state.notify ? 'Alerts on' : 'Alerts off';
+  b.title = 'Get a notification for messages and new people while this tab is in the background';
+}
+function bumpUnread() {
+  if (!document.hidden) return;
+  state.unread++;
+  document.title = `(${state.unread}) ${BASE_TITLE}`;
+}
+async function acquireWake() {
+  if (!('wakeLock' in navigator) || !state.joined || document.hidden || state.wake) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!state.joined) { lock.release().catch(() => {}); return; }
+    state.wake = lock;
+    lock.addEventListener('release', () => { if (state.wake === lock) state.wake = null; });
+    inspLog({ chan: 'app', dir: 'local', type: 'WAKE LOCK', summary: 'The screen will stay on while you are in the call', explain: 'WAKELOCK' });
+  } catch { /* battery saver, or not allowed */ }
+}
+
+/* ---------- invite link and QR code ---------- */
+const inviteLink = () => `${location.href.split('#')[0]}#${state.room}`;
+let qrLoading = null;
+function loadQr() {
+  if (typeof window.qrcode === 'function') return Promise.resolve(window.qrcode);
+  if (qrLoading) return qrLoading;
+  qrLoading = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+    sc.crossOrigin = 'anonymous';
+    sc.onload = () => (typeof window.qrcode === 'function' ? resolve(window.qrcode) : reject(new Error('missing')));
+    sc.onerror = () => { qrLoading = null; reject(new Error('load failed')); };
+    document.head.append(sc);
+  });
+  return qrLoading;
+}
+async function showQr() {
+  const dlg = $('#qr-dialog'), box = $('#qr-box');
+  const link = inviteLink();
+  $('#qr-link').textContent = link;
+  $('#qr-room').textContent = state.room;
+  box.replaceChildren(h('p', { class: 'hint', text: 'Drawing the code\u2026' }));
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  try {
+    const qrcode = await loadQr();
+    const qr = qrcode(0, 'M');
+    qr.addData(link);
+    qr.make();
+    const n = qr.getModuleCount(), m = 3, size = n + m * 2;
+    let d = '';
+    for (let row = 0; row < n; row++) for (let col = 0; col < n; col++) if (qr.isDark(row, col)) d += `M${col + m} ${row + m}h1v1h-1z`;
+    box.replaceChildren(sv('svg', { class: 'qr', viewBox: `0 0 ${size} ${size}`, role: 'img', 'aria-label': 'QR code for the invite link', 'shape-rendering': 'crispEdges' },
+      sv('rect', { class: 'qr-bg', width: size, height: size }), sv('path', { class: 'qr-fg', d })));
+  } catch {
+    box.replaceChildren(h('p', { class: 'hint', text: 'The QR code library didn\u2019t load. You can still copy the link.' }));
+  }
+}
+
+/* ---------- inspector: audio graph, transfers, sparklines ---------- */
+function bearing(dx, dz) {
+  const deg = (Math.atan2(dx, -dz) * 180) / Math.PI, a = Math.abs(deg);
+  if (a < 22.5) return 'ahead';
+  if (a > 157.5) return 'behind';
+  const side = deg > 0 ? 'right' : 'left';
+  return a < 67.5 ? `ahead ${side}` : a < 112.5 ? `to the ${side}` : `behind ${side}`;
+}
+function renderAudioGraph() {
+  const box = $('#agraph');
+  if (!state.joined) { if (!box.dataset.empty) { box.dataset.empty = '1'; box.replaceChildren(h('p', { class: 'hint', text: 'Join a room to see how sound is wired inside this tab.' })); } return; }
+  delete box.dataset.empty;
+  const vis = visiblePeers(), n = vis.length;
+  const rows = [h('div', { class: 'ag-row' }, h('b', { text: 'Your microphone' }),
+    h('div', { text: `${state.listenOnly ? 'silent track' : 'MediaStreamTrack'} ${isMicMuted() ? '(disabled, peers receive silence)' : '(live)'} \u2192 ${n} RTCRtpSender${n === 1 ? '' : 's'}, one per person` }),
+    h('div', { text: `a clone \u2192 AnalyserNode for your level meter${state.rec ? ' \u2192 recorder' : ''}` }))];
+  const me = toMeters(state.myPos);
+  for (const r of vis) {
+    let path;
+    if (!r.source) path = 'no audio yet';
+    else if (state.spatial && r.panner) {
+      const p = toMeters(posOf(r)), dx = p.x - me.x, dz = p.z - me.z, d = Math.hypot(dx, dz);
+      path = `MediaStreamSource \u2192 GainNode ${r.volume.toFixed(2)} \u2192 HRTF PannerNode, ${d.toFixed(1)} m ${bearing(dx, dz)}, about ${Math.round(spatialGain(d) * 100)}% loud \u2192 master gain${state.deafened ? ' 0 (deafened)' : ''} \u2192 speakers`;
+    } else path = `<audio> element at ${Math.round(r.volume * 100)}%${state.deafened ? ', muted (deafened)' : ''}. MediaStreamSource \u2192 AnalyserNode drives the speaking ring.`;
+    rows.push(h('div', { class: 'ag-row' }, h('b', { text: r.nick || `Slot ${r.slot}` }), h('div', { text: path }), state.rec && r.source ? h('div', { text: 'also \u2192 recorder' }) : null));
+  }
+  box.replaceChildren(...rows);
+}
+function renderTransfers() {
+  const box = $('#transfers');
+  const list = [...state.transfers.values()];
+  if (!list.length) {
+    if (!box.dataset.empty) { box.dataset.empty = '1'; box.replaceChildren(h('p', { class: 'hint', text: 'Nothing moving right now. Drop a file on the chat to watch one.' })); }
+    return;
+  }
+  delete box.dataset.empty;
+  box.replaceChildren(...list.map((tr) => {
+    const r = state.peers.get(tr.peerId);
+    const who = r ? label(r) : 'a peer';
+    const secs = ((tr.endedAt || performance.now()) - tr.t0) / 1000;
+    const pct = tr.size ? tr.done / tr.size : 0;
+    const bar = h('div', { class: 'file-bar' }, h('div'));
+    bar.firstChild.style.width = `${(pct * 100).toFixed(1)}%`;
+    return h('div', { class: 'xfer' },
+      h('b', { text: `${tr.dir === 'out' ? 'Sending' : 'Receiving'} \u201c${trunc(tr.name, 28)}\u201d ${tr.dir === 'out' ? 'to' : 'from'} ${who}` }),
+      bar,
+      h('span', { text: `${tr.finished ? 'done' : tr.failed ? 'stopped' : `${Math.floor(pct * 100)}%`}, ${tr.chunks} chunks, ${fmtBytes(Math.round(tr.done / Math.max(secs, 0.001)))}/s` }),
+      tr.dir === 'out' ? h('span', { text: `send buffer ${fmtBytes(tr.buffered || 0)}, paused for backpressure ${tr.waits} time${tr.waits === 1 ? '' : 's'}` }) : null);
+  }));
+}
+function sparkline(vals, cls) {
+  if (vals.length < 2) return null;
+  const max = Math.max(...vals, 1);
+  const pts = vals.map((v, i) => `${((i / (CFG.histMax - 1)) * 118 + 1).toFixed(1)},${(23 - (v / max) * 21).toFixed(1)}`).join(' ');
+  return sv('svg', { class: 'spark', viewBox: '0 0 120 24', 'aria-hidden': 'true' }, sv('polyline', { points: pts, class: cls }));
+}
+
+/* ---------- wiring for the extras ---------- */
+function bindExtras() {
+  $('#btn-screen').addEventListener('click', () => startVideo('screen'));
+  $('#btn-camera').addEventListener('click', () => startVideo('camera'));
+  $('#btn-cap').addEventListener('click', () => (state.capOn ? stopCaptions() : startCaptions()));
+  const langSel = $('#cap-lang');
+  langSel.replaceChildren(...CAP_LANGS.map(([v, n]) => h('option', { value: v, text: n, selected: v === state.capLang })));
+  langSel.addEventListener('change', () => {
+    state.capLang = CAP_LANGS.some((l) => l[0] === langSel.value) ? langSel.value : 'en-US';
+    savePrefs();
+    if (state.capOn) { stopCaptions(); startCaptions(); }
+  });
+  $('#btn-rec').addEventListener('click', () => (state.rec ? stopRec() : startRec()));
+  $('#btn-qr').addEventListener('click', showQr);
+  $('#qr-close').addEventListener('click', () => $('#qr-dialog').close());
+  $('#qr-copy').addEventListener('click', () => { $('#qr-dialog').close(); copyInvite(); });
+  $('#btn-alerts').addEventListener('click', toggleAlerts);
+  $('#view-tiles').addEventListener('click', () => setView('tiles'));
+  $('#view-map').addEventListener('click', () => setView('map'));
+  $('#opt-spatial').addEventListener('change', (e) => setSpatial(e.target.checked));
+  $('#reacts').replaceChildren(...REACTIONS.map((e, i) => h('button', { class: 'react', type: 'button', title: `React (key ${i + 1})`, 'aria-label': `React with ${e}`, text: e, onclick: () => react(e) })));
+
+  const fileInput = $('#file-input');
+  $('#btn-attach').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => { shareFiles([...fileInput.files]); fileInput.value = ''; });
+  const chat = $('#chat');
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  chat.addEventListener('dragover', (e) => { if (!state.joined || !hasFiles(e)) return; e.preventDefault(); chat.classList.add('drop'); });
+  chat.addEventListener('dragleave', (e) => { if (!chat.contains(e.relatedTarget)) chat.classList.remove('drop'); });
+  chat.addEventListener('drop', (e) => { chat.classList.remove('drop'); if (!state.joined || !hasFiles(e)) return; e.preventDefault(); shareFiles([...e.dataTransfer.files]); });
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });   // don't navigate away when a file misses the chat
+  window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  $('#chat-input').addEventListener('paste', (e) => {
+    const files = e.clipboardData ? [...e.clipboardData.files] : [];
+    if (files.length && state.joined) { e.preventDefault(); shareFiles(files); }
+  });
+  $('#chat-input').addEventListener('input', () => {
+    const now = Date.now();
+    if (state.joined && $('#chat-input').value.trim() && now - state.typingAt > 2500) { state.typingAt = now; broadcast({ t: 'typing' }); }
+  });
+  $('#f-live').addEventListener('change', (e) => { state.filters.live = e.target.checked; });
+  $('#f-chunk').addEventListener('change', (e) => { state.filters.chunk = e.target.checked; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    state.unread = 0; document.title = BASE_TITLE;
+    acquireWake();
+    if (state.ctx && state.ctx.state === 'suspended') state.ctx.resume().catch(() => {});
+  });
+  document.addEventListener('pointerdown', () => { if (state.ctx && state.ctx.state === 'suspended') state.ctx.resume().catch(() => {}); });
+  setView(state.view);
+  $('#opt-spatial').checked = state.spatial;
+  renderAlerts();
+}
+
 function init() {
   tapWebSocket();
   let fromHash = '';
   try { fromHash = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed */ }
+  applyPrefs(loadPrefs());
   if (fromHash) $('#room').value = cleanRoom(fromHash);
   buildLayers();
+  renderCaps();
   bind();
   renderPause();
   flush();
