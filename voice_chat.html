@@ -1,214 +1,1794 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Voice Chat Fără Bază de Date</title>
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-    <style>
-        body { font-family: sans-serif; background: #1a1a1a; color: white; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-        .container { max-width: 600px; width: 100%; text-align: center; }
-        .card { background: #2d2d2d; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        
-        select, button { padding: 10px; border-radius: 5px; border: none; font-size: 16px; margin: 5px; }
-        select { background: #444; color: white; }
-        button { background: #007bff; color: white; cursor: pointer; font-weight: bold; }
-        button:hover { background: #0056b3; }
-        button:disabled { background: #555; cursor: not-allowed; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://cdn.jsdelivr.net 'sha256-XWGR3xKfjUJKu+YdYmEbDPxbbnRvRQADh/A4fYAcHe4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src wss://0.peerjs.com https://0.peerjs.com; media-src blob: mediastream:; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Mesh Voice: peer-to-peer voice chat with a live network inspector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- PeerJS, pinned to an exact version -->
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js" crossorigin="anonymous"></script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#eceff4; --surface:#ffffff; --surface-2:#e8ecf2; --border:#d3d9e3;
+  --text:#121a26; --muted:#556072; --faint:#8b95a5;
+  --accent:#2450d8; --accent-ink:#ffffff; --ok:#17844f; --warn:#a96300; --danger:#c7322f;
+  --c-ws:#b97300; --c-sdp:#7444de; --c-ice:#0a8799; --c-dc:#17844f; --c-media:#2450d8; --c-app:#556072;
+  --insp-bg:#f6f8fb; --insp-grid:rgba(18,26,38,.05); --log-bg:#ffffff;
+  --av-l:46%; --name-l:38%; --av-ink:#ffffff;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#121821; --surface:#19212d; --surface-2:#212b39; --border:#2c3747;
+    --text:#e6eaf0; --muted:#9ba6b6; --faint:#677285;
+    --accent:#6f8dff; --accent-ink:#0f1520; --ok:#45cf8a; --warn:#f2b13a; --danger:#ff6b66;
+    --c-ws:#f2b13a; --c-sdp:#a888ff; --c-ice:#35c9dd; --c-dc:#45cf8a; --c-media:#6f8dff; --c-app:#9ba6b6;
+    --insp-bg:#0f141c; --insp-grid:rgba(255,255,255,.035); --log-bg:#131a24;
+    --av-l:52%; --name-l:72%; --av-ink:#0f1520;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top,0px)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-        .status-box { margin-top: 20px; text-align: left; background: #000; padding: 10px; border-radius: 5px; height: 150px; overflow-y: auto; font-family: monospace; font-size: 0.9em; color: #0f0; }
-        
-        .user-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
-        .user-dot { width: 60px; height: 60px; background: #555; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; position: relative; }
-        .user-dot.online { background: #28a745; box-shadow: 0 0 10px #28a745; }
-        .user-dot span { font-size: 20px; }
-    </style>
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(380px,1fr);height:100%}
+.app.insp-off{grid-template-columns:minmax(0,1fr)}
+.app.insp-off .inspector{display:none}
+.main{display:flex;flex-direction:column;min-height:0;min-width:0}
+
+.topbar{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;font-size:16px}
+.logo{width:20px;height:20px;border-radius:50%;background:conic-gradient(var(--c-ws) 0 20%,var(--c-sdp) 0 40%,var(--c-ice) 0 60%,var(--c-dc) 0 80%,var(--c-media) 0);box-shadow:inset 0 0 0 5px var(--surface)}
+.room-ctl{display:flex;align-items:center;gap:8px}
+.room-pill{font-weight:600;background:var(--surface-2);border:1px solid var(--border);padding:3px 10px;border-radius:999px;font-size:13.5px}
+.spacer{flex:1}
+.pill{font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.pill.up{color:var(--ok)} .pill.up::before{background:var(--ok)}
+.pill.down{color:var(--danger)} .pill.down::before{background:var(--danger)}
+.pill.connecting{color:var(--warn)} .pill.connecting::before{background:var(--warn)}
+
+.btn{border:1px solid var(--border);background:var(--surface);padding:8px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;line-height:1.2}
+.btn:hover{background:var(--surface-2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--danger)}
+.btn[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.sm{padding:4px 9px;font-size:12.5px;border-radius:6px}
+kbd{font:11px var(--mono);opacity:.65;border:1px solid currentColor;border-radius:4px;padding:0 4px}
+
+/* ---------- join ---------- */
+.join-view{flex:1;display:grid;place-items:center;padding:32px 20px;overflow:auto}
+.join-card{width:100%;max-width:430px}
+.join-card h1{font-size:clamp(28px,4.2vw,38px);line-height:1.08;letter-spacing:-.025em;margin:0 0 12px;font-weight:700}
+.lede{color:var(--muted);margin:0 0 26px;max-width:38ch}
+.field{display:block;margin-bottom:14px}
+.field>span{display:block;font-size:13.5px;font-weight:500;margin-bottom:5px}
+.field input{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface);outline:none}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.opts{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin:2px 0 20px}
+.opts label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.join-card .btn.primary{width:100%;justify-content:center;padding:12px;font-size:15.5px}
+.join-error{color:var(--danger);min-height:1.4em;font-size:14px;margin:10px 0 0}
+.fineprint{font-size:13px;color:var(--muted);margin:6px 0 0}
+
+/* ---------- room ---------- */
+.room-view{flex:1;display:flex;flex-direction:column;min-height:0;padding:16px 18px 0;gap:14px}
+.notice{border:1px solid var(--warn);background:var(--surface);border-radius:10px;padding:9px 12px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+.tile{--hue:220;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 10px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;transition:border-color .12s}
+.tile.me{border-style:dashed}
+.avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:hsl(var(--hue) 55% var(--av-l));color:var(--av-ink);font-weight:700;font-size:20px;margin-bottom:4px;transition:box-shadow .1s}
+.tile.speaking{border-color:var(--ok)}
+.tile.speaking .avatar{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--ok)}
+.tile-name{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-meta{font-size:12px;color:var(--muted);min-height:1.4em}
+.tile-flags{display:flex;gap:4px;min-height:20px;flex-wrap:wrap;justify-content:center}
+.flag{font-size:11.5px;padding:0 7px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.flag.bad{color:var(--danger)}
+.vol{width:100%;accent-color:var(--accent);margin-top:4px}
+
+.chat{flex:1;min-height:200px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.chat-log{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.msg{max-width:85%;display:flex;flex-direction:column;align-items:flex-start}
+.msg.mine{align-self:flex-end;align-items:flex-end}
+.msg-meta{font-size:12px;color:var(--faint);display:flex;gap:8px;align-items:baseline}
+.msg-author{font-weight:600;color:hsl(var(--hue) 60% var(--name-l))}
+.msg-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-2);padding:7px 11px;border-radius:12px;margin-top:2px}
+.msg.mine .msg-text{background:var(--accent);color:var(--accent-ink)}
+.msg.sys{align-self:center;font-size:13px;color:var(--muted);max-width:100%;text-align:center}
+.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border)}
+.chat-form input{flex:1;min-width:0;padding:9px 11px;border-radius:8px;border:1px solid var(--border);background:var(--bg);outline:none}
+.chat-form input:focus{border-color:var(--accent)}
+
+.controls{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.meter{flex:none;width:62px;height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;border:1px solid var(--border)}
+.meter>div{height:100%;width:0;background:var(--ok)}
+.meter.muted>div{background:var(--faint)}
+#mic-select{max-width:170px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface)}
+.btn.talk{background:var(--ok);border-color:var(--ok);color:var(--accent-ink);font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none}
+.btn.talk.held{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)}
+
+/* ---------- inspector ---------- */
+.inspector{border-left:1px solid var(--border);background-color:var(--insp-bg);background-image:linear-gradient(var(--insp-grid) 1px,transparent 1px),linear-gradient(90deg,var(--insp-grid) 1px,transparent 1px);background-size:22px 22px;overflow-y:auto;padding:16px 18px 32px;font-size:13px;min-width:0}
+.insp-head h2{font-size:17px;margin:0 0 2px;letter-spacing:-.01em}
+.insp-head p{margin:0 0 14px;color:var(--muted);max-width:60ch}
+.section{margin-top:20px}
+.section h3{font-size:13.5px;font-weight:600;margin:0 0 4px}
+.section>.hint{margin-bottom:8px}
+.hint{color:var(--muted);margin:0;font-size:12.5px;max-width:62ch}
+.layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.layer{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 10px 10px;border-top:3px solid var(--lc);opacity:.6;transition:opacity .25s}
+.layer.active{opacity:1}
+.l-title{font-weight:700;font-size:13px;color:var(--lc)}
+.l-proto{color:var(--muted);font-size:11.5px}
+.l-stat{font-size:16px;font-weight:700;margin:5px 0 0}
+.l-detail{color:var(--muted);font:11.5px var(--mono)}
+.l-what{color:var(--muted);font-size:11.5px;margin-top:6px;line-height:1.4}
+.mesh-line{color:var(--muted);margin:10px 0 0;font-size:12.5px}
+.banner{margin-top:12px;border:1px solid var(--danger);border-radius:10px;padding:9px 12px;background:var(--surface);font-size:13px}
+.topo-wrap{margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:6px 6px 4px}
+#topo{width:100%;max-width:520px;height:auto;display:block;margin:0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:2px 8px 4px;color:var(--muted);font-size:11.5px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:50%;background:var(--ec)}
+.legend i.line{width:16px;height:0;border-radius:0;border-top:2px dashed var(--ec);background:none}
+
+.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.slot{border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:5px 2px;text-align:center;overflow:hidden}
+.slot b{display:block;font-size:13px}
+.slot span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.slot.s-me{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.slot.s-peer{border-color:var(--c-media)}
+.slot.s-probing{border-style:dashed;border-color:var(--c-sdp);animation:pulse 1.2s ease-in-out infinite}
+.slot.s-empty{opacity:.5}
+@keyframes pulse{50%{opacity:.45}}
+
+.pcard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.pcard.pending{border-style:dashed}
+.pc-head{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.pc-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--hue) 60% 50%)}
+.muted{color:var(--muted)}
+.lane{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}
+.lane-k{width:42px;color:var(--muted);font-size:12px}
+.chip{font:11px var(--mono);padding:1px 6px;border-radius:5px;border:1px solid var(--border);color:var(--faint)}
+.chip.on{color:var(--text);border-color:var(--c-sdp)}
+.chip.ice.on{border-color:var(--c-ice)}
+.chip.st-connected,.chip.st-completed{color:var(--ok);border-color:var(--ok)}
+.chip.st-checking{color:var(--warn);border-color:var(--warn)}
+.chip.st-failed,.chip.st-disconnected{color:var(--danger);border-color:var(--danger)}
+.pc-stats{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;color:var(--muted);font-size:12px;margin-top:6px}
+.pc-stats b{color:var(--text);font-weight:500;font-family:var(--mono);font-size:11.5px}
+.pc-stats b.relay{color:var(--warn)}
+.exp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+
+.log-head{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:8px}
+.log-head h3{margin:0 auto 0 0}
+.filt{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;cursor:pointer}
+.log{list-style:none;margin:0;padding:0;background:var(--log-bg);border:1px solid var(--border);border-radius:10px;max-height:480px;overflow-y:auto;font:11.5px/1.45 var(--mono)}
+.ev{--ec:var(--c-app);display:grid;grid-template-columns:86px 14px 40px auto minmax(0,1fr);gap:0 8px;padding:5px 9px;border-bottom:1px solid var(--border);border-left:3px solid var(--ec);cursor:pointer;align-items:baseline}
+.ev:hover{background:var(--surface-2)}
+.ev-time{color:var(--faint)}
+.ev-dir{color:var(--ec);font-weight:600}
+.ev-badge{font-size:10px;font-weight:600;color:var(--ec)}
+.ev-type{font-weight:600;white-space:nowrap}
+.ev-sum{color:var(--muted);overflow-wrap:anywhere}
+.ev.lv-warn .ev-type{color:var(--warn)}
+.ev.lv-err .ev-type{color:var(--danger)}
+.ev-detail{grid-column:1/-1;margin:6px 0 2px;cursor:auto}
+.ev-detail p{font:13px/1.55 var(--sans);margin:0 0 7px;color:var(--text);max-width:68ch}
+.ev-detail pre{margin:0;max-height:280px;overflow:auto;background:var(--surface-2);padding:8px;border-radius:6px;font-size:11px;white-space:pre}
+.c-ws{--ec:var(--c-ws)} .c-sdp{--ec:var(--c-sdp)} .c-ice{--ec:var(--c-ice)} .c-rtc{--ec:var(--c-ice)}
+.c-dc{--ec:var(--c-dc)} .c-media{--ec:var(--c-media)} .c-app{--ec:var(--c-app)}
+
+/* topology svg */
+.t-edge{fill:none;stroke-linecap:round}
+.t-ws{stroke:var(--c-ws);stroke-width:1.6;stroke-dasharray:3 4}
+.t-ws.inferred{opacity:.28}
+.t-ws.off{opacity:.25}
+.t-ws.down{stroke:var(--danger);opacity:.7;stroke-dasharray:1 6}
+.t-mesh{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 5;opacity:.55}
+.t-p2p{stroke:var(--faint);stroke-width:1.5;stroke-dasharray:4 4}
+.t-p2p.live{stroke:var(--c-media);stroke-dasharray:7 5;animation:flow .9s linear infinite}
+.t-p2p.bad{stroke:var(--danger)}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.t-node circle,.t-node rect{fill:var(--surface);stroke:var(--border);stroke-width:1.5;transition:stroke-width .12s}
+.t-node.me circle{stroke:var(--accent);stroke-width:2.5}
+.t-node.server rect{stroke:var(--c-ws);stroke-width:2}
+.t-node.server.down rect{stroke:var(--danger);stroke-dasharray:3 3}
+.t-node.peer circle{stroke:var(--c-media);stroke-width:2}
+.t-node.handshaking circle{stroke:var(--c-sdp);stroke-dasharray:3 3}
+.t-node.speaking circle{stroke:var(--ok);stroke-width:4}
+.t-node.blink circle,.t-node.blink rect{stroke-width:4.5}
+.t-label{fill:var(--text);font:600 11.5px var(--sans);text-anchor:middle;dominant-baseline:central}
+.t-sub{fill:var(--muted);font:10.5px var(--sans);text-anchor:middle;dominant-baseline:central}
+.pk{stroke:var(--surface);stroke-width:1.2}
+.pk.c-ws{fill:var(--c-ws)} .pk.c-sdp{fill:var(--c-sdp)} .pk.c-ice{fill:var(--c-ice)} .pk.c-dc{fill:var(--c-dc)}
+
+@media (prefers-reduced-motion: reduce){
+  .t-p2p.live,.slot.s-probing{animation:none}
+}
+@media (max-width: 980px){
+  .app,.app.insp-off{display:block;height:auto}
+  .main{min-height:100vh}
+  .inspector{border-left:0;border-top:1px solid var(--border)}
+  .room-view{min-height:calc(100vh - 62px)}
+  .chat-log{max-height:44vh}
+}
+@media (max-width: 560px){
+  .layers{grid-template-columns:1fr}
+  .ev{grid-template-columns:64px 12px 34px minmax(0,1fr)}
+  .ev-sum{grid-column:1/-1}
+  .slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+</style>
 </head>
 <body>
+<div class="app" id="app">
+  <main class="main">
+    <header class="topbar">
+      <div class="brand"><span class="logo" aria-hidden="true"></span>Mesh Voice</div>
+      <div class="room-ctl" id="room-ctl" hidden>
+        <span class="room-pill" id="room-pill"></span>
+        <button class="btn sm" id="btn-invite" type="button">Copy invite link</button>
+      </div>
+      <div class="spacer"></div>
+      <span class="pill" id="sig-pill">Offline</span>
+      <button class="btn sm" id="toggle-insp" type="button" aria-pressed="true" aria-controls="inspector">Inspector</button>
+    </header>
 
-<div class="container">
-    <h1>🔊 Voice Chat - No Database</h1>
-    <p>Sistem Mesh pentru 5 persoane.</p>
-
-    <div class="card" id="login-panel">
-        <h3>Cine ești?</h3>
-        <p>Alege un ID unic. Fiecare prieten trebuie să aleagă un număr diferit!</p>
-        <select id="my-identity">
-            <option value="player_1">Jucător 1 (Alpha)</option>
-            <option value="player_2">Jucător 2 (Beta)</option>
-            <option value="player_3">Jucător 3 (Gamma)</option>
-            <option value="player_4">Jucător 4 (Delta)</option>
-            <option value="player_5">Jucător 5 (Omega)</option>
-        </select>
-        <br>
-        <button id="join-btn">INTRA IN CHAT</button>
-    </div>
-
-    <div class="card" id="room-panel" style="display: none;">
-        <h3>Conectat ca: <span id="display-id" style="color: #007bff;"></span></h3>
-        <p>Încerc să sun pe toți ceilalți...</p>
-        
-        <div class="user-grid">
-            <div id="status_player_1" class="user-dot">P1</div>
-            <div id="status_player_2" class="user-dot">P2</div>
-            <div id="status_player_3" class="user-dot">P3</div>
-            <div id="status_player_4" class="user-dot">P4</div>
-            <div id="status_player_5" class="user-dot">P5</div>
+    <section class="join-view" id="join-view">
+      <div class="join-card">
+        <h1>Voice chat that goes straight from browser to browser.</h1>
+        <p class="lede">Pick a room name and share it. Everyone in the room is connected directly to everyone else, with no accounts and no database.</p>
+        <label class="field"><span>Your name</span><input id="nick" maxlength="20" autocomplete="nickname" placeholder="e.g. Andrei"></label>
+        <label class="field"><span>Room</span><input id="room" maxlength="24" autocomplete="off" placeholder="lobby" spellcheck="false"></label>
+        <div class="opts">
+          <label><input type="checkbox" id="opt-ec" checked> Echo cancellation</label>
+          <label><input type="checkbox" id="opt-ns" checked> Noise suppression</label>
         </div>
+        <button class="btn primary" id="join-btn" type="button">Join room</button>
+        <p class="join-error" id="join-error" role="alert"></p>
+        <p class="fineprint">Up to 8 people per room. Anyone who knows the room name can join, so pick something hard to guess for private chats.</p>
+      </div>
+    </section>
 
-        <button onclick="location.reload()" style="background: #dc3545; margin-top: 20px;">Ieși</button>
+    <section class="room-view" id="room-view" hidden>
+      <div class="notice" id="notice" hidden></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="chat">
+        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <form class="chat-form" id="chat-form" autocomplete="off">
+          <input id="chat-input" maxlength="500" placeholder="Message the room" aria-label="Chat message">
+          <button class="btn primary" type="submit">Send</button>
+        </form>
+      </div>
+      <div class="controls">
+        <div class="meter" id="meter" title="Your microphone level"><div id="local-meter"></div></div>
+        <select id="mic-select" aria-label="Microphone"></select>
+        <button class="btn" id="btn-mute" type="button" aria-pressed="false">Mute <kbd>M</kbd></button>
+        <button class="btn" id="btn-deafen" type="button" aria-pressed="false">Deafen <kbd>D</kbd></button>
+        <button class="btn" id="btn-ptt" type="button" aria-pressed="false">Push to talk</button>
+        <button class="btn talk" id="btn-talk" type="button" hidden>Hold to talk <kbd>Space</kbd></button>
+        <div class="spacer"></div>
+        <button class="btn danger" id="btn-leave" type="button">Leave</button>
+      </div>
+    </section>
+  </main>
+
+  <aside class="inspector" id="inspector" aria-label="Network inspector">
+    <div class="insp-head">
+      <h2>Under the hood</h2>
+      <p>Everything this tab sends and receives, live. Click any log line to see what it means and the raw message.</p>
     </div>
 
-    <div class="status-box" id="logs">LOGS:<br></div>
-    <div id="audio-container"></div>
+    <div class="layers" id="layers"></div>
+    <p class="mesh-line" id="mesh-line"></p>
+    <div class="banner" id="sig-banner" hidden></div>
+
+    <div class="topo-wrap">
+      <svg id="topo" viewBox="0 0 400 285" role="img" aria-label="Network map: you, the signaling server, and each peer"></svg>
+      <div class="legend">
+        <span class="c-ws"><i class="line"></i>Signaling socket</span>
+        <span class="c-sdp"><i></i>SDP offer or answer</span>
+        <span class="c-ice"><i></i>ICE candidate</span>
+        <span class="c-dc"><i></i>Data channel message</span>
+        <span class="c-media"><i class="line"></i>Live audio</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Slot discovery</h3>
+      <p class="hint">A room has 8 fixed IDs. Joining means claiming the first free one, then dialing all the others.</p>
+      <div class="slots" id="slots"></div>
+    </div>
+
+    <div class="section">
+      <h3>Handshakes</h3>
+      <p class="hint">PeerJS opens two connections per person: one for audio and one for the data channel. Each goes offer, answer, ICE, connected.</p>
+      <div id="pcards"></div>
+    </div>
+
+    <div class="section">
+      <h3>Try it</h3>
+      <p class="hint">Cut the signaling socket while you're talking to someone. The audio keeps going, because it never passed through the server.</p>
+      <div class="exp">
+        <button class="btn sm" id="btn-cut" type="button" disabled>Cut signaling socket</button>
+        <button class="btn sm" id="btn-reconnect" type="button" disabled>Reconnect</button>
+        <button class="btn sm" id="btn-rescan" type="button" disabled>Dial empty slots again</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="log-head">
+        <h3>Event log</h3>
+        <label class="filt"><input type="checkbox" id="f-noise"> Keep-alives</label>
+        <label class="filt"><input type="checkbox" id="f-ice" checked> ICE candidates</label>
+        <label class="filt"><input type="checkbox" id="f-ping"> Pings</label>
+        <button class="btn sm" id="btn-pause" type="button" aria-pressed="false">Pause</button>
+        <button class="btn sm" id="btn-clear" type="button">Clear</button>
+      </div>
+      <ol class="log" id="log" aria-live="off"></ol>
+    </div>
+  </aside>
 </div>
+<div id="audio-sink" hidden></div>
+<script>'use strict';
 
-<script>
-    // --- CONFIGURARE ---
-    // Definim ID-urile fixe pe care le vor folosi prietenii
-    const ALL_PLAYERS = ['player_1', 'player_2', 'player_3', 'player_4', 'player_5'];
-    
-    // Prefix unic ca sa nu ne intersectam cu alti oameni de pe internet care folosesc serverul public
-    // Schimba asta cu ceva unic pentru voi, ex: "grupul-vesel-2023-"
-    const APP_PREFIX = "test-chat-voice-v1-"; 
+/* =====================================================================
+   Config
+   ===================================================================== */
+const CFG = {
+  prefix: 'meshvoice-v2',   // shared by everyone using this file; the room name keeps groups apart
+  maxSlots: 8,              // full mesh: every person uploads N-1 audio streams, so keep it small
+  nickMax: 20,
+  roomMax: 24,
+  msgMax: 500,
+  pingEvery: 3000,
+  statsEvery: 2000,
+  logMax: 400,
+  speakThreshold: 0.025,
+  dedupeWindow: 10000,
+  claimTimeout: 12000,
+};
 
-    let myPeer = null;
-    let myStream = null;
-    let connectedPeers = {}; // Tine minte cu cine vorbim deja
+/* =====================================================================
+   State
+   ===================================================================== */
+const state = {
+  joined: false, joining: false,
+  peer: null, room: '', nick: '', mySlot: null, myId: null,
+  stream: null, meterStream: null, listenOnly: false, audioOpts: { ec: true, ns: true },
+  ctx: null, localAnalyser: null, localSource: null, localLevel: 0, localSpeakUntil: 0, localTile: null,
+  muted: false, mutedBeforeDeafen: false, deafened: false, ptt: false, pttHeld: false,
+  peers: new Map(),
+  slots: Array(CFG.maxSlots + 1).fill('unknown'),
+  sig: 'offline', manualDrop: false, reconnectTimer: null, reconnectDelay: 1000,
+  timers: [], raf: 0,
+  counters: { wsIn: 0, wsOut: 0, wsBytesIn: 0, wsBytesOut: 0, dcIn: 0, dcOut: 0 },
+  filters: { noise: false, ice: true, ping: false },
+  inspPaused: false, skipped: 0,
+  wsHost: '0.peerjs.com',
+};
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // UI Elements
-    const joinBtn = document.getElementById('join-btn');
-    const identitySelect = document.getElementById('my-identity');
-    const logsDiv = document.getElementById('logs');
+/* =====================================================================
+   Small helpers (all user/peer text goes through textContent, never innerHTML)
+   ===================================================================== */
+const $ = (sel) => document.querySelector(sel);
+function setProps(n, props) {
+  if (!props) return;
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'text') n.textContent = String(v);
+    else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : String(v));
+  }
+}
+function addKids(n, kids) {
+  for (const k of kids.flat()) {
+    if (k == null || k === false) continue;
+    n.append(k instanceof Node ? k : String(k));
+  }
+}
+function h(tag, props, ...kids) { const n = document.createElement(tag); setProps(n, props); addKids(n, kids); return n; }
+function sv(tag, props, ...kids) { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); setProps(n, props); addKids(n, kids); return n; }
 
-    // Logger simplu
-    function log(msg) {
-        logsDiv.innerHTML += `> ${msg}<br>`;
-        logsDiv.scrollTop = logsDiv.scrollHeight;
-        console.log(msg);
+const enc = new TextEncoder();
+const byteLen = (x) => (typeof x === 'string' ? enc.encode(x).length : (x && (x.byteLength ?? x.size)) || 0);
+const fmtBytes = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`);
+const fmtTime = (d) => d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+const clock = () => new Date().toTimeString().slice(0, 5);
+const isIceUp = (s) => s === 'connected' || s === 'completed';
+const trunc = (s, n) => (Array.from(s).length > n ? Array.from(s).slice(0, n - 1).join('') + '…' : s);
+function hueOf(str) { let x = 7; for (const ch of String(str)) x = (x * 31 + ch.codePointAt(0)) >>> 0; return x % 360; }
+function initials(name) {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  const a = parts[0] ? Array.from(parts[0])[0] : '?';
+  const b = parts[1] ? Array.from(parts[1])[0] : '';
+  return (a + b).toUpperCase();
+}
+function cleanNick(v) {
+  const s = String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e]/g, '').trim();
+  return Array.from(s).slice(0, CFG.nickMax).join('') || 'Guest';
+}
+function cleanRoom(v) {
+  return String(v ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '').slice(0, CFG.roomMax) || 'lobby';
+}
+const slotId = (slot) => `${CFG.prefix}-${state.room}-${slot}`;
+function slotOf(id) {
+  const pre = `${CFG.prefix}-${state.room}-`;
+  if (typeof id !== 'string' || !state.room || !id.startsWith(pre)) return null;
+  const rest = id.slice(pre.length);
+  if (!/^\d{1,2}$/.test(rest)) return null;
+  const n = Number(rest);
+  return n >= 1 && n <= CFG.maxSlots ? n : null;
+}
+const label = (r) => (r.nick ? `${r.nick} (slot ${r.slot})` : `slot ${r.slot}`);
+const visiblePeers = () => [...state.peers.values()].filter((r) => r.visible);
+const topoPeers = () => [...state.peers.values()].filter((r) => r.visible || r.known).sort((a, b) => a.slot - b.slot);
+function setCls(el, c, on) { if (el && el.classList.contains(c) !== on) el.classList.toggle(c, on); }
+
+/* =====================================================================
+   Explanations shown when a log line is opened
+   ===================================================================== */
+const EXPLAIN = {
+  READY: 'Nothing is connected yet. No socket opens until you press Join.',
+  CLAIM: 'There is no database. Each room has 8 fixed IDs (room-1 to room-8). To join, we ask the signaling server for the lowest-numbered ID. If someone already owns it, the server answers ID-TAKEN and we try the next one.',
+  WS_CONNECT: 'Each attempt opens a WebSocket, a long-lived TCP connection, to the public PeerJS signaling server with the ID we want in the URL. The server works like a switchboard: it forwards small JSON envelopes between IDs and does nothing else.',
+  WS_OPEN: 'The TCP and TLS handshakes finished and the HTTP connection was upgraded to a WebSocket. Nothing is registered yet; the server still has to accept our ID.',
+  WS_CLOSE: 'The WebSocket closed. Calls that are already connected keep working, because audio and chat flow directly between browsers, not through this socket.',
+  WS_ERROR: 'The browser reported a WebSocket error, usually a network problem or an unreachable server.',
+  OPEN: 'The server accepted our ID. Anyone can now address messages to us by this name, which is what makes us discoverable.',
+  'ID-TAKEN': 'Another browser already owns this ID, so that slot is occupied by someone in the room. We will call them once we have our own slot, and we try the next one.',
+  HEARTBEAT: 'A tiny keep-alive sent every few seconds so the server, and any proxy in between, does not close our idle socket.',
+  OFFER: 'An SDP (Session Description Protocol) offer: plain text describing the session we want, including audio codecs such as Opus, a DTLS fingerprint used to encrypt the link, and ICE credentials. It travels through the server because no direct path exists yet. PeerJS sends separate offers for audio and for the data channel.',
+  ANSWER: 'The SDP answer: the other side accepts the session, picks codecs both browsers support, and sends its own encryption fingerprint and ICE credentials.',
+  CANDIDATE: 'An ICE candidate is one address where a browser might be reachable. "host" is a local network address, "srflx" (server reflexive) is your public IP and port as seen by a STUN server, and "relay" is a TURN server that forwards traffic when nothing else works. Both sides trade candidates and test pairs until one gets through. Worth knowing: people in a WebRTC call can see each other\u2019s IP addresses.',
+  EXPIRE: 'The server held our message for a few seconds, but nobody with that ID appeared, so it bounced it back. That is how we learn a slot is empty.',
+  LEAVE: 'The server is telling us that a peer\u2019s signaling socket closed.',
+  ERROR: 'The signaling server rejected something we sent.',
+  PROBE: 'We dial every other slot. Occupied slots answer and empty ones bounce back with EXPIRE. In a full mesh, the newcomer calls everyone and existing members just answer.',
+  EMPTY: 'Nobody holds this slot right now.',
+  ICE_STATE: 'ICE connectivity checks. "checking" means candidate pairs are being probed with STUN binding requests, "connected" means a working path was found, "disconnected" means packets stopped arriving (it may recover), and "failed" means no path works.',
+  GATHER: 'ICE gathering: the browser is collecting its own candidates, meaning local interfaces plus public addresses learned from STUN and TURN servers.',
+  PC_STATE: 'Overall state of the RTCPeerConnection, which combines ICE with the DTLS encryption handshake.',
+  PATH: 'The candidate pair that won. host to host means you are on the same network. srflx means a direct connection that got through your NAT routers. relay means audio goes through a TURN server because a direct path was impossible.',
+  DC_OPEN: 'The RTCDataChannel is open. Chat, names, mute state and pings now travel directly between browsers over SCTP inside the encrypted DTLS link, bypassing the server.',
+  DC_CLOSE: 'The data channel closed, which usually means the other person left or lost their connection.',
+  DC_MSG: 'A message sent directly over the data channel. In a mesh, one chat message to the room is sent once per person, which is why you see several lines for it.',
+  TRACK: 'A remote audio track arrived over SRTP. It plays through an <audio> element and also feeds a Web Audio analyser that drives the speaking indicator.',
+  SIG_DOWN: 'The signaling socket is gone. Look at the map: the audio links stay up. Signaling is only needed to find people and to set up new connections.',
+  SIG_UP: 'The signaling socket is back with the same ID. We dial empty slots again in case someone joined while we were offline.',
+  DEDUPE: 'Two browsers called each other at the same moment, which would create two links. Both apply the same rule (keep the link started by the lower slot number), so they agree without having to talk about it.',
+  REJECT: 'An incoming connection came from an ID that does not belong to this room, so it was refused. On a public signaling server anyone can try to connect to any ID.',
+  PEER_LEFT: 'Both RTCPeerConnections and the audio element for this person were torn down.',
+  MIC: 'Local microphone event.',
+  JOINED: 'We hold a slot and the socket is open. Next: dial the other slots.',
+  LEFT: 'We said goodbye over each data channel, closed every peer connection and destroyed our signaling socket, which frees our slot for someone else.',
+};
+
+/* =====================================================================
+   Signaling tap: wrap WebSocket so every frame PeerJS sends or receives
+   shows up in the inspector. PeerJS looks up WebSocket when it connects,
+   so installing this before the first `new Peer()` is enough.
+   ===================================================================== */
+function tapWebSocket() {
+  const Native = window.WebSocket;
+  if (!Native || Native.__tapped) return;
+  class TappedWebSocket extends Native {
+    constructor(url, protocols) {
+      super(url, protocols);
+      const safe = String(url).replace(/token=[^&]*/g, 'token=\u2026');
+      let host = '';
+      try { host = new URL(String(url)).host; } catch { /* ignore */ }
+      if (host) state.wsHost = host;
+      inspLog({ chan: 'ws', dir: 'out', type: 'WS CONNECT', summary: `Opening WebSocket to ${host || 'signaling server'}`, explain: 'WS_CONNECT', payload: { url: safe } });
+      this.addEventListener('open', () => inspLog({ chan: 'ws', dir: 'in', type: 'WS OPEN', summary: 'Socket open (TCP, TLS and upgrade done)', explain: 'WS_OPEN' }));
+      this.addEventListener('message', (e) => { try { onWsIn(e.data); } catch (err) { console.warn(err); } });
+      this.addEventListener('close', (e) => inspLog({ chan: 'ws', dir: 'local', type: 'WS CLOSE', summary: `Socket closed (code ${e.code}${e.reason ? `, ${e.reason}` : ''})`, explain: 'WS_CLOSE', level: e.code === 1000 || e.code === 1005 ? '' : 'warn' }));
+      this.addEventListener('error', () => inspLog({ chan: 'ws', dir: 'local', type: 'WS ERROR', summary: 'Socket error', explain: 'WS_ERROR', level: 'err' }));
     }
+    send(data) {
+      try { onWsOut(data); } catch (err) { console.warn(err); }
+      return super.send(data);
+    }
+  }
+  TappedWebSocket.__tapped = true;
+  window.WebSocket = TappedWebSocket;
+}
 
-    // --- 1. START ---
-    joinBtn.onclick = async () => {
-        const selectedId = identitySelect.value;
-        const fullId = APP_PREFIX + selectedId; // ex: test-chat-voice-v1-player_1
+function parseCand(str) {
+  if (typeof str !== 'string' || !str) return null;
+  const parts = str.split(' ');
+  const typ = (str.match(/ typ (\w+)/) || [])[1] || '?';
+  return { typ, proto: (parts[2] || '').toLowerCase(), addr: parts[4] || '', port: parts[5] || '' };
+}
+function codecs(sdp) {
+  if (typeof sdp !== 'string') return '';
+  const set = [];
+  for (const m of sdp.matchAll(/a=rtpmap:\d+ ([\w-]+)\//g)) {
+    const c = m[1].toLowerCase();
+    if (!set.includes(c) && !['red', 'cn', 'telephone-event'].includes(c)) set.push(c);
+    if (set.length >= 2) break;
+  }
+  return set.length ? `, ${set.join('/')}` : '';
+}
 
-        joinBtn.disabled = true;
-        document.getElementById('login-panel').style.display = 'none';
-        document.getElementById('room-panel').style.display = 'block';
-        document.getElementById('display-id').innerText = selectedId;
-        
-        // Marcam vizual ca noi suntem online
-        document.getElementById(`status_${selectedId}`).classList.add('online');
-        document.getElementById(`status_${selectedId}`).style.border = "3px solid white";
+function describeSignal(m, dir, bytes, r, peerId) {
+  const type = (m && typeof m.type === 'string') ? m.type : 'RAW';
+  const who = r ? label(r) : peerId ? `slot ${slotOf(peerId) ?? '?'}` : '';
+  const arrow = dir === 'out' ? 'to' : 'from';
+  const p = (m && m.payload) || {};
+  const kindLabel = p.type === 'data' ? 'data channel' : 'audio';
+  let summary = type, group = null, color = 'ws', level = '';
+  switch (type) {
+    case 'HEARTBEAT': summary = 'Keep-alive'; group = 'noise'; break;
+    case 'OPEN': summary = 'Server accepted our ID, we are now reachable'; break;
+    case 'ID-TAKEN': summary = 'ID already in use, so this slot is occupied'; level = 'warn'; break;
+    case 'OFFER': summary = `SDP offer (${kindLabel}${codecs(p.sdp && p.sdp.sdp)}) ${arrow} ${who}`; color = 'sdp'; break;
+    case 'ANSWER': summary = `SDP answer (${kindLabel}${codecs(p.sdp && p.sdp.sdp)}) ${arrow} ${who}`; color = 'sdp'; break;
+    case 'CANDIDATE': {
+      const c = parseCand(p.candidate && p.candidate.candidate);
+      summary = c ? `ICE candidate, ${c.typ} ${c.proto} (${kindLabel}) ${arrow} ${who}` : `End of candidates ${arrow} ${who}`;
+      color = 'ice'; group = 'ice'; break;
+    }
+    case 'EXPIRE':
+      summary = `Undeliverable: nobody holds ${peerId ? `slot ${slotOf(peerId) ?? '?'}` : 'that ID'}`;
+      if (!r) group = 'noise';
+      break;
+    case 'LEAVE': summary = `${who || 'A peer'} left the server`; break;
+    case 'ERROR': summary = `Server error: ${typeof p.msg === 'string' ? p.msg.slice(0, 120) : 'unknown'}`; level = 'err'; break;
+    default: break;
+  }
+  return { chan: 'ws', dir, type, summary: `${summary}, ${fmtBytes(bytes)}`, peerId, explain: type, payload: m, group, color, level };
+}
 
-        // Pornim microfonul
-        try {
-            myStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-            log("Microfon activat.");
-        } catch (e) {
-            log("EROARE: Nu pot accesa microfonul! " + e);
-            alert("Trebuie sa dai Allow la microfon!");
-            return;
-        }
+function trackStep(r, type, dir, kind) {
+  const st = r.steps[kind];
+  if (type === 'OFFER') { st.offer = dir; st.answer = null; st.iceOut = 0; st.iceIn = 0; st.ice = 'new'; }
+  else if (type === 'ANSWER') st.answer = dir;
+  else if (type === 'CANDIDATE') { if (dir === 'out') st.iceOut++; else st.iceIn++; }
+}
 
-        // --- 2. INITIALIZARE PEERJS (Server Public) ---
-        myPeer = new Peer(fullId);
+function onWsOut(raw) {
+  const bytes = byteLen(raw);
+  state.counters.wsOut++; state.counters.wsBytesOut += bytes;
+  let m = null; try { m = JSON.parse(raw); } catch { /* not JSON */ }
+  const type = m && m.type;
+  const dst = m && typeof m.dst === 'string' ? m.dst : null;
+  const r = dst ? state.peers.get(dst) : null;
+  const kind = m && m.payload && m.payload.type === 'data' ? 'data' : 'media';
+  if (r && ['OFFER', 'ANSWER', 'CANDIDATE'].includes(type)) trackStep(r, type, 'out', kind);
+  inspLog(describeSignal(m, 'out', bytes, r, dst));
+}
 
-        myPeer.on('open', (id) => {
-            log(`Conectat la serverul de semnalizare cu ID: ${id}`);
-            // Imediat ce intram, incercam sa ii sunam pe toti ceilalți
-            connectToAllOthers(selectedId);
-        });
+function onWsIn(raw) {
+  const bytes = byteLen(raw);
+  state.counters.wsIn++; state.counters.wsBytesIn += bytes;
+  let m = null; try { m = JSON.parse(raw); } catch { /* not JSON */ }
+  const type = m && m.type;
+  const src = m && typeof m.src === 'string' ? m.src : null;
+  let r = src ? state.peers.get(src) : null;
+  if (!r && src && type === 'OFFER' && slotOf(src) && slotOf(src) !== state.mySlot) r = ensurePeer(src);
+  const kind = m && m.payload && m.payload.type === 'data' ? 'data' : 'media';
+  if (r && ['OFFER', 'ANSWER', 'CANDIDATE'].includes(type)) { r.known = true; trackStep(r, type, 'in', kind); }
+  inspLog(describeSignal(m, 'in', bytes, r, src));
+}
 
-        myPeer.on('error', (err) => {
-            // Ignoram erorile de tip "peer-unavailable" (cand sunam pe cineva care nu e online inca)
-            if(err.type !== 'peer-unavailable') {
-                log(`Eroare PeerJS: ${err.type}`);
-            }
-        });
-
-        // --- 3. CAND NE SUNA CINEVA (ANSWER) ---
-        myPeer.on('call', (call) => {
-            log(`Primim apel de la: ${call.peer}`);
-            
-            // Raspundem automat cu stream-ul nostru
-            call.answer(myStream);
-            
-            // Cand primim stream-ul lor audio
-            call.on('stream', (remoteStream) => {
-                handleRemoteStream(call.peer, remoteStream);
-            });
-        });
+/* =====================================================================
+   Peers
+   ===================================================================== */
+const newSteps = () => ({ offer: null, answer: null, iceOut: 0, iceIn: 0, ice: 'new' });
+function ensurePeer(id) {
+  let r = state.peers.get(id);
+  if (!r) {
+    r = {
+      id, slot: slotOf(id), nick: null,
+      conn: null, call: null, connMeta: null, callMeta: null, pc: null, dpc: null,
+      visible: false, known: false, gone: false, announced: false, preExisting: false,
+      stream: null, audio: null, analyser: null, source: null,
+      level: 0, speakUntil: 0, volume: 1,
+      remoteMuted: false, remoteDeaf: false,
+      rtt: null, path: null, kbpsUp: 0, kbpsDown: 0, loss: 0, lastBytes: null,
+      disconnectTimer: null, chatTimes: [],
+      steps: { media: newSteps(), data: newSteps() },
+      tile: null, tileEls: null,
     };
+    state.peers.set(id, r);
+  }
+  return r;
+}
 
-    // --- 4. FUNCTIA DE APELARE (CALL) ---
-    function connectToAllOthers(myId) {
-        ALL_PLAYERS.forEach(playerId => {
-            if (playerId === myId) return; // Nu ne sunam pe noi insine
+function shouldReplace(meta, remoteSlot) {
+  if (!meta) return true;
+  if (!meta.outgoing) return true;                                  // they reconnected: newest wins
+  if (Date.now() - meta.started > CFG.dedupeWindow) return true;    // our link is from an older session
+  return remoteSlot < state.mySlot;                                 // simultaneous: lower slot's link wins
+}
+function retire(x) { if (!x) return; x.__retired = true; try { x.close(); } catch { /* ignore */ } }
 
-            const targetFullId = APP_PREFIX + playerId;
-            
-            // Daca suntem deja conectati, sarim
-            if(connectedPeers[targetFullId]) return;
+function connectTo(id) {
+  if (!state.peer || state.peer.disconnected || state.peer.destroyed) return;
+  const r = ensurePeer(id);
+  r.preExisting = true;
+  if (!r.visible) state.slots[r.slot] = 'probing';
+  const conn = state.peer.connect(id, { reliable: true, serialization: 'json' });
+  if (conn) adoptConn(r, conn, true);
+  const call = state.peer.call(id, state.stream);
+  if (call) adoptCall(r, call, true);
+}
 
-            log(`Încerc să sun pe ${playerId}...`);
-            
-            // Initiem apelul
-            const call = myPeer.call(targetFullId, myStream);
-            
-            if(call) {
-                // Ascultam evenimentul de stream (cand raspund)
-                call.on('stream', (remoteStream) => {
-                    handleRemoteStream(targetFullId, remoteStream);
-                });
-                
-                // Daca inchid apelul
-                call.on('close', () => {
-                    log(`${playerId} a ieșit.`);
-                    removeUser(targetFullId);
-                });
+function scanSlots() {
+  if (!state.joined || !state.peer || state.peer.disconnected) return;
+  const targets = [];
+  for (let s = 1; s <= CFG.maxSlots; s++) {
+    if (s === state.mySlot) continue;
+    const r = state.peers.get(slotId(s));
+    if (r && (r.conn || r.call)) continue;
+    targets.push(s);
+  }
+  if (!targets.length) return;
+  inspLog({ chan: 'app', dir: 'local', type: 'DIAL', summary: `Dialing slot${targets.length > 1 ? 's' : ''} ${targets.join(', ')}`, explain: 'PROBE' });
+  targets.forEach((s) => connectTo(slotId(s)));
+  dirty();
+}
 
-                // Hack: PeerJS da eroare imediat daca userul nu e online.
-                // Dar noi vrem sa retry? Nu neaparat. 
-                // In sistemul Mesh, cand EI intra online, ne vor suna ei pe noi.
-                // Deci e suficient sa incercam o data la inceput.
-            }
-        });
+function onIncomingConn(conn) {
+  const slot = slotOf(conn.peer);
+  if (!slot || slot === state.mySlot) {
+    inspLog({ chan: 'app', dir: 'local', type: 'REJECT', summary: 'Refused a data connection from an ID outside this room', explain: 'REJECT', level: 'warn' });
+    try { conn.close(); } catch { /* ignore */ }
+    return;
+  }
+  const r = ensurePeer(conn.peer);
+  r.known = true;
+  if (r.conn && r.conn !== conn) {
+    if (!shouldReplace(r.connMeta, slot)) {
+      inspLog({ chan: 'app', dir: 'local', type: 'DEDUPE', peerId: r.id, summary: `Duplicate data link with ${label(r)}, keeping ours`, explain: 'DEDUPE' });
+      retire(conn);
+      return;
     }
+    inspLog({ chan: 'app', dir: 'local', type: 'DEDUPE', peerId: r.id, summary: `Replacing our data link with ${label(r)}'s`, explain: 'DEDUPE' });
+    retire(r.conn);
+  }
+  adoptConn(r, conn, false);
+}
 
-    // --- 5. GESTIONARE AUDIO SI UI ---
-    function handleRemoteStream(peerId, stream) {
-        if (connectedPeers[peerId]) return; // Evitam duplicate
-        connectedPeers[peerId] = true;
-
-        // Extragem numele scurt (fara prefix) pentru UI
-        const shortName = peerId.replace(APP_PREFIX, '');
-        log(`Conexiune AUDIO stabilită cu ${shortName}!`);
-
-        // Update UI
-        const dot = document.getElementById(`status_${shortName}`);
-        if(dot) dot.classList.add('online');
-
-        // Cream elementul audio
-        const audio = document.createElement('audio');
-        audio.id = `audio_${peerId}`;
-        audio.srcObject = stream;
-        audio.autoplay = true;
-        document.getElementById('audio-container').appendChild(audio);
+function onIncomingCall(call) {
+  const slot = slotOf(call.peer);
+  if (!slot || slot === state.mySlot) {
+    inspLog({ chan: 'app', dir: 'local', type: 'REJECT', summary: 'Refused a call from an ID outside this room', explain: 'REJECT', level: 'warn' });
+    try { call.close(); } catch { /* ignore */ }
+    return;
+  }
+  const r = ensurePeer(call.peer);
+  r.known = true;
+  if (r.call && r.call !== call) {
+    if (!shouldReplace(r.callMeta, slot)) {
+      inspLog({ chan: 'app', dir: 'local', type: 'DEDUPE', peerId: r.id, summary: `Duplicate audio link with ${label(r)}, keeping ours`, explain: 'DEDUPE' });
+      retire(call);
+      return;
     }
+    inspLog({ chan: 'app', dir: 'local', type: 'DEDUPE', peerId: r.id, summary: `Replacing our audio link with ${label(r)}'s`, explain: 'DEDUPE' });
+    retire(r.call);
+    cleanupAudio(r);
+  }
+  call.answer(state.stream);
+  adoptCall(r, call, false);
+}
 
-    function removeUser(peerId) {
-        connectedPeers[peerId] = false;
-        const shortName = peerId.replace(APP_PREFIX, '');
-        
-        const dot = document.getElementById(`status_${shortName}`);
-        if(dot) dot.classList.remove('online');
+function adoptConn(r, conn, outgoing) {
+  r.conn = conn;
+  r.connMeta = { outgoing, started: Date.now() };
+  watchPC(r, conn, 'data');
+  conn.on('open', () => {
+    if (r.conn !== conn || r.gone) return;
+    state.slots[r.slot] = 'peer';
+    inspLog({ chan: 'dc', dir: 'p2p', type: 'DC OPEN', peerId: r.id, summary: `Data channel open with ${label(r)}`, explain: 'DC_OPEN', color: 'dc' });
+    sendHello(r);
+    markVisible(r);
+  });
+  conn.on('data', (d) => { if (r.conn === conn && !r.gone) onData(r, d); });
+  conn.on('close', () => {
+    if (r.conn !== conn || r.gone || conn.__retired) return;
+    if (r.visible) inspLog({ chan: 'dc', dir: 'local', type: 'DC CLOSE', peerId: r.id, summary: `Data channel with ${label(r)} closed`, explain: 'DC_CLOSE', color: 'dc', level: 'warn' });
+    peerGone(r, 'connection closed');
+  });
+  conn.on('error', (e) => inspLog({ chan: 'dc', dir: 'local', type: 'DC ERROR', peerId: r.id, summary: `${label(r)}: ${e && e.type ? e.type : 'error'}`, color: 'dc', level: 'err' }));
+}
 
-        const audio = document.getElementById(`audio_${peerId}`);
-        if(audio) audio.remove();
+function adoptCall(r, call, outgoing) {
+  r.call = call;
+  r.callMeta = { outgoing, started: Date.now() };
+  watchPC(r, call, 'media');
+  call.on('stream', (stream) => { if (r.call === call && !r.gone) attachStream(r, stream); });
+  call.on('close', () => {
+    if (r.call !== call || r.gone || call.__retired) return;
+    inspLog({ chan: 'media', dir: 'local', type: 'CALL CLOSE', peerId: r.id, summary: `Audio link with ${label(r)} closed`, color: 'media', level: 'warn' });
+    cleanupAudio(r);
+  });
+  call.on('error', (e) => inspLog({ chan: 'media', dir: 'local', type: 'CALL ERROR', peerId: r.id, summary: `${label(r)}: ${e && e.type ? e.type : 'error'}`, color: 'media', level: 'err' }));
+}
+
+/* Instrument the underlying RTCPeerConnection of a PeerJS connection. */
+function watchPC(r, x, kind) {
+  let tries = 0;
+  const attach = () => {
+    const pc = x.peerConnection;
+    if (!pc) { if (tries++ < 30 && !r.gone) setTimeout(attach, 100); return; }
+    if (pc.__watched) return;
+    pc.__watched = true;
+    if (kind === 'media') r.pc = pc; else r.dpc = pc;
+    const lane = kind === 'media' ? 'audio' : 'data';
+    pc.addEventListener('icegatheringstatechange', () => {
+      if (r.gone || x.__retired) return;
+      inspLog({ chan: 'rtc', dir: 'local', type: 'GATHER', peerId: r.id, summary: `${lane} for ${label(r)}: gathering ${pc.iceGatheringState}`, explain: 'GATHER', group: 'ice' });
+    });
+    pc.addEventListener('iceconnectionstatechange', () => {
+      if (r.gone || x.__retired) return;
+      const st = pc.iceConnectionState;
+      r.steps[kind].ice = st;
+      const level = st === 'failed' ? 'err' : st === 'disconnected' ? 'warn' : '';
+      inspLog({ chan: 'rtc', dir: 'local', type: `ICE ${st}`, peerId: r.id, summary: `${lane} link with ${label(r)}`, explain: 'ICE_STATE', level });
+      if (kind !== 'media') return;
+      if (isIceUp(st)) { clearTimeout(r.disconnectTimer); r.disconnectTimer = null; pollStats(); }
+      else if (st === 'disconnected') {
+        clearTimeout(r.disconnectTimer);
+        r.disconnectTimer = setTimeout(() => {
+          if (!r.gone && r.pc === pc && !isIceUp(pc.iceConnectionState)) peerGone(r, 'connection lost');
+        }, 8000);
+      } else if (st === 'failed' && r.visible) peerGone(r, 'no network path');
+      dirty();
+    });
+    pc.addEventListener('connectionstatechange', () => {
+      if (r.gone || x.__retired) return;
+      inspLog({ chan: 'rtc', dir: 'local', type: `PC ${pc.connectionState}`, peerId: r.id, summary: `${lane} RTCPeerConnection with ${label(r)}`, explain: 'PC_STATE', group: 'ice' });
+    });
+  };
+  attach();
+}
+
+function attachStream(r, stream) {
+  if (r.stream === stream) return;
+  cleanupAudio(r);
+  r.stream = stream;
+  const audio = h('audio', { autoplay: true, playsinline: true });
+  audio.srcObject = stream;
+  audio.volume = r.volume;
+  audio.muted = state.deafened;
+  $('#audio-sink').append(audio);
+  r.audio = audio;
+  const p = audio.play();
+  if (p && p.catch) p.catch(() => showNotice('Your browser blocked audio playback.', 'Turn on audio', unlockAudio));
+  try {
+    r.source = state.ctx.createMediaStreamSource(stream);
+    r.analyser = state.ctx.createAnalyser();
+    r.analyser.fftSize = 512;
+    r.source.connect(r.analyser);
+  } catch { r.analyser = null; }
+  const t = stream.getAudioTracks()[0];
+  inspLog({ chan: 'media', dir: 'in', type: 'TRACK', peerId: r.id, summary: `Receiving audio from ${label(r)}${t && t.label ? ` (${t.label})` : ''}`, explain: 'TRACK', color: 'media' });
+  markVisible(r);
+}
+
+function cleanupAudio(r) {
+  if (r.audio) { try { r.audio.pause(); r.audio.srcObject = null; r.audio.remove(); } catch { /* ignore */ } }
+  if (r.source) { try { r.source.disconnect(); } catch { /* ignore */ } }
+  r.audio = null; r.source = null; r.analyser = null; r.stream = null;
+}
+
+function markVisible(r) {
+  if (r.visible || r.gone) return;
+  r.visible = true;
+  r.known = true;
+  state.slots[r.slot] = 'peer';
+  createTile(r);
+  setTimeout(() => announce(r), 2500);
+  dirty();
+}
+
+function announce(r) {
+  if (r.announced || r.gone || !r.visible) return;
+  r.announced = true;
+  const name = r.nick || `Slot ${r.slot}`;
+  addChat({ system: true, text: r.preExisting ? `${name} is here.` : `${name} joined.` });
+  cue('join');
+}
+
+function dropProbe(r) {
+  if (r.gone) return;
+  r.gone = true;
+  retire(r.conn); retire(r.call);
+  state.peers.delete(r.id);
+  if (r.slot && state.slots[r.slot] !== 'me') state.slots[r.slot] = 'empty';
+  dirty();
+}
+
+function peerGone(r, reason) {
+  if (r.gone) return;
+  if (!r.visible) { dropProbe(r); return; }
+  r.gone = true;
+  clearTimeout(r.disconnectTimer);
+  retire(r.conn); retire(r.call);
+  cleanupAudio(r);
+  if (r.tile) r.tile.remove();
+  state.peers.delete(r.id);
+  state.slots[r.slot] = 'empty';
+  addChat({ system: true, text: `${r.nick || `Slot ${r.slot}`} left.` });
+  cue('leave');
+  inspLog({ chan: 'app', dir: 'local', type: 'PEER LEFT', summary: `${label(r)}: ${reason}`, explain: 'PEER_LEFT' });
+  dirty();
+}
+
+/* =====================================================================
+   Data channel protocol (everything from a peer is validated)
+   ===================================================================== */
+function send(r, msg) {
+  const c = r.conn;
+  if (!c || !c.open) return false;
+  try { c.send(msg); } catch { return false; }
+  state.counters.dcOut++;
+  inspLog({ chan: 'dc', dir: 'out', type: msg.t.toUpperCase(), peerId: r.id, summary: `${dcSummary(msg, 'out', r)}, ${fmtBytes(byteLen(JSON.stringify(msg)))}`, explain: 'DC_MSG', payload: msg, color: 'dc', group: msg.t === 'ping' || msg.t === 'pong' ? 'ping' : null });
+  return true;
+}
+function sendHello(r) { return send(r, { t: 'hello', nick: state.nick, muted: state.muted || state.listenOnly, deafened: state.deafened, ack: !!r.gotHello }); }
+function broadcast(msg) { let n = 0; for (const r of visiblePeers()) if (send(r, msg)) n++; return n; }
+
+function dcSummary(d, dir, r, extra = '') {
+  const who = `${dir === 'out' ? 'to' : 'from'} ${label(r)}`;
+  switch (d.t) {
+    case 'chat': return `chat message, ${Array.from(String(d.text || '')).length} chars, ${who}`;
+    case 'hello': return `hello, name \u201c${cleanNick(d.nick)}\u201d, ${who}`;
+    case 'state': return `${d.muted ? 'muted' : 'mic on'}${d.deafened ? ', deafened' : ''}, ${who}`;
+    case 'ping': return `ping ${who}`;
+    case 'pong': return `pong ${who}${extra}`;
+    case 'bye': return `leaving, ${who}`;
+    default: return `unknown message ${who}`;
+  }
+}
+
+function rateOk(r) {
+  const now = Date.now();
+  r.chatTimes = r.chatTimes.filter((t) => now - t < 3000);
+  if (r.chatTimes.length >= 6) return false;
+  r.chatTimes.push(now);
+  return true;
+}
+
+function onData(r, d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.t !== 'string' || d.t.length > 12) return;
+  if (!/^[a-z]+$/.test(d.t)) return;
+  state.counters.dcIn++;
+  let extra = '';
+  let drop = false;
+  switch (d.t) {
+    case 'hello':
+      if (!r.gotHello) { r.gotHello = true; if (!d.ack) sendHello(r); }   // answer once, in case our first hello was missed
+      r.nick = cleanNick(d.nick);
+      r.remoteMuted = !!d.muted; r.remoteDeaf = !!d.deafened;
+      updateTile(r); announce(r);
+      break;
+    case 'state':
+      r.remoteMuted = !!d.muted; r.remoteDeaf = !!d.deafened;
+      updateTile(r);
+      break;
+    case 'chat': {
+      const text = typeof d.text === 'string' ? Array.from(d.text).slice(0, CFG.msgMax).join('').trim() : '';
+      if (!text) { drop = true; break; }
+      if (!rateOk(r)) { drop = true; extra = ' (dropped: too many messages)'; break; }
+      addChat({ author: r.nick || `Slot ${r.slot}`, text, hue: hueOf(r.nick || r.id) });
+      break;
     }
+    case 'ping':
+      if (typeof d.ts === 'number' && Number.isFinite(d.ts)) send(r, { t: 'pong', ts: d.ts });
+      break;
+    case 'pong':
+      if (typeof d.ts === 'number' && Number.isFinite(d.ts)) {
+        r.rtt = Math.max(0, Math.round(performance.now() - d.ts));
+        extra = `, round trip ${r.rtt} ms`;
+        updateTile(r);
+      }
+      break;
+    case 'bye':
+      break;
+    default:
+      drop = true;
+  }
+  inspLog({ chan: 'dc', dir: 'in', type: d.t.toUpperCase(), peerId: r.id, summary: `${dcSummary(d, 'in', r, extra)}${drop && !extra ? ' (ignored)' : extra && d.t !== 'pong' ? extra : ''}`, explain: 'DC_MSG', payload: d, color: 'dc', group: d.t === 'ping' || d.t === 'pong' ? 'ping' : null });
+  if (d.t === 'bye') peerGone(r, 'said goodbye');
+}
+
+/* =====================================================================
+   Audio: microphone, mute, deafen, push to talk, device switching
+   ===================================================================== */
+async function getMic(deviceId) {
+  return navigator.mediaDevices.getUserMedia({
+    audio: {
+      deviceId: deviceId ? { exact: deviceId } : undefined,
+      echoCancellation: state.audioOpts.ec,
+      noiseSuppression: state.audioOpts.ns,
+      autoGainControl: true,
+    },
+    video: false,
+  });
+}
+
+function setupLocalMeter() {
+  if (state.localSource) { try { state.localSource.disconnect(); } catch { /* ignore */ } }
+  if (state.meterStream) state.meterStream.getTracks().forEach((t) => t.stop());
+  state.localSource = null; state.localAnalyser = null; state.meterStream = null;
+  const track = state.stream && state.stream.getAudioTracks()[0];
+  if (!track || state.listenOnly || !state.ctx) return;
+  // Meter a clone, so the level still shows while the real track is disabled (muted).
+  state.meterStream = new MediaStream([track.clone()]);
+  state.localSource = state.ctx.createMediaStreamSource(state.meterStream);
+  state.localAnalyser = state.ctx.createAnalyser();
+  state.localAnalyser.fftSize = 512;
+  state.localSource.connect(state.localAnalyser);
+}
+
+const isMicMuted = () => state.listenOnly || state.muted || (state.ptt && !state.pttHeld);
+function applyMic() {
+  const on = !isMicMuted();
+  if (state.stream) state.stream.getAudioTracks().forEach((t) => { t.enabled = on; });
+  renderControls();
+}
+function applyDeafen() { for (const r of state.peers.values()) if (r.audio) r.audio.muted = state.deafened; }
+function broadcastState() { broadcast({ t: 'state', muted: state.muted || state.listenOnly, deafened: state.deafened }); }
+
+function toggleMute() {
+  if (state.listenOnly || !state.joined) return;
+  state.muted = !state.muted;
+  if (!state.muted && state.deafened) { state.deafened = false; applyDeafen(); }
+  applyMic(); broadcastState(); updateLocalTile();
+}
+function toggleDeafen() {
+  if (!state.joined) return;
+  state.deafened = !state.deafened;
+  if (state.deafened) { state.mutedBeforeDeafen = state.muted; state.muted = true; }
+  else state.muted = state.mutedBeforeDeafen;
+  applyDeafen(); applyMic(); broadcastState(); updateLocalTile();
+}
+function togglePtt() {
+  if (state.listenOnly || !state.joined) return;
+  state.ptt = !state.ptt;
+  state.pttHeld = false;
+  applyMic();
+}
+function setPttHeld(on) {
+  if (!state.ptt || state.pttHeld === on) return;
+  state.pttHeld = on;
+  $('#btn-talk').classList.toggle('held', on);
+  applyMic();
+}
+
+async function populateMics() {
+  const sel = $('#mic-select');
+  if (state.listenOnly) { sel.replaceChildren(h('option', { text: 'No microphone' })); sel.disabled = true; return; }
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+    const cur = state.stream && state.stream.getAudioTracks()[0] && state.stream.getAudioTracks()[0].getSettings().deviceId;
+    sel.replaceChildren(...devs.map((d, i) => h('option', { value: d.deviceId, text: d.label || `Microphone ${i + 1}`, selected: d.deviceId === cur })));
+    sel.disabled = devs.length < 2;
+  } catch { sel.disabled = true; }
+}
+
+async function switchMic(deviceId) {
+  try {
+    const ns = await getMic(deviceId);
+    const nt = ns.getAudioTracks()[0];
+    for (const r of state.peers.values()) {
+      if (!r.pc) continue;
+      const sender = r.pc.getSenders().find((s) => s.track && s.track.kind === 'audio') || r.pc.getSenders()[0];
+      if (sender) await sender.replaceTrack(nt);
+    }
+    const old = state.stream;
+    state.stream = ns;
+    if (old) old.getTracks().forEach((t) => t.stop());
+    setupLocalMeter(); applyMic();
+    inspLog({ chan: 'media', dir: 'local', type: 'MIC', summary: `Switched to ${nt.label || 'new microphone'} with replaceTrack(), no renegotiation needed`, explain: 'MIC', color: 'media' });
+  } catch (e) {
+    inspLog({ chan: 'media', dir: 'local', type: 'MIC', summary: `Could not switch microphone (${e.name || 'error'})`, level: 'err', color: 'media' });
+    populateMics();
+  }
+}
+
+function unlockAudio() {
+  if (state.ctx) state.ctx.resume();
+  for (const r of state.peers.values()) if (r.audio) r.audio.play().catch(() => {});
+  hideNotice();
+}
+
+function cue(kind) {
+  const ctx = state.ctx;
+  if (!ctx || state.deafened || ctx.state !== 'running') return;
+  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+  const [f1, f2] = kind === 'join' ? [520, 780] : [620, 360];
+  o.type = 'sine';
+  o.frequency.setValueAtTime(f1, t);
+  o.frequency.exponentialRampToValueAtTime(f2, t + 0.16);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.07, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t + 0.26);
+}
+
+/* =====================================================================
+   Joining: claim a slot, then dial the others
+   ===================================================================== */
+function claimSlot(slot) {
+  return new Promise((resolve) => {
+    const id = slotId(slot);
+    state.slots[slot] = 'probing';
+    dirty();
+    inspLog({ chan: 'app', dir: 'local', type: 'CLAIM', summary: `Trying to claim slot ${slot} as \u201c${id}\u201d`, explain: 'CLAIM' });
+    let settled = false;
+    const p = new Peer(id, { debug: 1 });
+    const done = (v) => { if (!settled) { settled = true; clearTimeout(timer); resolve(v); } };
+    const timer = setTimeout(() => { try { p.destroy(); } catch { /* ignore */ } done({ error: { type: 'timeout' } }); }, CFG.claimTimeout);
+    p.on('open', () => done({ peer: p }));
+    p.on('error', (err) => {
+      if (settled) return;
+      if (err.type === 'unavailable-id') {
+        state.slots[slot] = 'peer';
+        try { p.destroy(); } catch { /* ignore */ }
+        done({ taken: true });
+      } else {
+        try { p.destroy(); } catch { /* ignore */ }
+        done({ error: err });
+      }
+    });
+  });
+}
+
+async function join() {
+  if (state.joining || state.joined) return;
+  if (typeof window.Peer !== 'function') { showJoinError('The PeerJS library did not load. Check your internet connection and reload the page.'); return; }
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) { showJoinError('This browser does not support WebRTC voice. Try a current Chrome, Firefox, Edge or Safari.'); return; }
+
+  const nick = cleanNick($('#nick').value);
+  const room = cleanRoom($('#room').value || $('#room').placeholder);
+  $('#nick').value = nick; $('#room').value = room;
+  try { history.replaceState(null, '', `#${room}`); } catch { /* file:// in some browsers */ }
+
+  state.joining = true;
+  state.nick = nick; state.room = room;
+  state.audioOpts = { ec: $('#opt-ec').checked, ns: $('#opt-ns').checked };
+  state.slots = Array(CFG.maxSlots + 1).fill('unknown');
+  state.listenOnly = false; state.muted = false; state.deafened = false; state.ptt = false; state.pttHeld = false;
+  showJoinError('');
+  setJoinBusy('Starting audio\u2026');
+
+  try {
+    state.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await state.ctx.resume();
+  } catch { state.ctx = null; }
+
+  try {
+    state.stream = await getMic();
+    inspLog({ chan: 'media', dir: 'local', type: 'MIC', summary: `Microphone on: ${state.stream.getAudioTracks()[0].label || 'default'}`, explain: 'MIC', color: 'media' });
+  } catch (e) {
+    if (!state.ctx) { failJoin('Microphone access was blocked and audio could not start. Allow the microphone for this page and try again.'); return; }
+    state.listenOnly = true;
+    state.stream = state.ctx.createMediaStreamDestination().stream;   // a silent track so calls still work
+    inspLog({ chan: 'media', dir: 'local', type: 'MIC', summary: `No microphone (${e.name || 'error'}). Joining listen-only with a silent track.`, level: 'warn', color: 'media' });
+  }
+
+  setJoinBusy('Finding a free slot\u2026');
+  state.sig = 'connecting'; dirty();
+  let peer = null;
+  for (let s = 1; s <= CFG.maxSlots && !peer; s++) {
+    const res = await claimSlot(s);
+    if (res.peer) { peer = res.peer; state.mySlot = s; }
+    else if (res.error) {
+      const t = res.error.type;
+      failJoin(t === 'timeout' || t === 'network' || t === 'server-error' || t === 'socket-error'
+        ? 'Could not reach the signaling server (0.peerjs.com). Check your connection, or try again in a minute.'
+        : `Could not join: ${t || 'unknown error'}.`);
+      return;
+    }
+  }
+  if (!peer) { failJoin('This room is full. A mesh room holds 8 people.'); return; }
+
+  state.peer = peer; state.myId = peer.id; state.slots[state.mySlot] = 'me';
+  state.sig = 'up'; state.manualDrop = false; state.reconnectDelay = 1000;
+  setupPeer(peer);
+  state.joined = true; state.joining = false;
+
+  setupLocalMeter();
+  showRoom();
+  createLocalTile();
+  applyMic();
+  populateMics();
+  startLoops();
+  addChat({ system: true, text: `You joined \u201c${room}\u201d in slot ${state.mySlot}.${state.listenOnly ? ' Listen-only: no microphone.' : ''}` });
+  inspLog({ chan: 'app', dir: 'local', type: 'JOINED', summary: `Holding slot ${state.mySlot} as \u201c${peer.id}\u201d`, explain: 'JOINED' });
+  if (state.listenOnly) showNotice('No microphone, so you are listen-only. Allow microphone access and rejoin to talk.');
+  scanSlots();
+}
+
+function setupPeer(peer) {
+  peer.on('connection', (c) => { if (state.peer === peer) onIncomingConn(c); });
+  peer.on('call', (c) => { if (state.peer === peer) onIncomingCall(c); });
+  peer.on('open', () => { if (state.peer === peer && state.joined) onSignalUp(); });   // fires again after reconnect()
+  peer.on('disconnected', () => { if (state.peer === peer) onSignalDown(); });
+  peer.on('error', (err) => { if (state.peer === peer) onPeerError(err); });
+}
+
+function onSignalUp() {
+  clearTimeout(state.reconnectTimer);
+  state.sig = 'up'; state.manualDrop = false; state.reconnectDelay = 1000;
+  inspLog({ chan: 'ws', dir: 'in', type: 'BACK ONLINE', summary: `Signaling restored, still \u201c${state.myId}\u201d`, explain: 'SIG_UP' });
+  dirty();
+  scanSlots();
+}
+function onSignalDown() {
+  if (!state.joined) return;
+  state.sig = 'down';
+  inspLog({ chan: 'ws', dir: 'local', type: 'DISCONNECTED', summary: state.manualDrop ? 'You cut the signaling socket. Peer-to-peer links stay up.' : 'Lost the signaling server, retrying', explain: 'SIG_DOWN', level: 'warn' });
+  dirty();
+  if (!state.manualDrop) scheduleReconnect();
+}
+function scheduleReconnect() {
+  clearTimeout(state.reconnectTimer);
+  const d = state.reconnectDelay;
+  state.reconnectDelay = Math.min(15000, d * 2);
+  state.reconnectTimer = setTimeout(tryReconnect, d);
+}
+function tryReconnect() {
+  const p = state.peer;
+  if (!p || p.destroyed || !state.joined || !p.disconnected) return;
+  state.sig = 'connecting'; dirty();
+  try { p.reconnect(); } catch { scheduleReconnect(); }
+}
+function onPeerError(err) {
+  const type = err && err.type;
+  if (type === 'peer-unavailable') {
+    const id = String(err.message || '').split(' ').pop();
+    const r = state.peers.get(id);
+    if (r && !r.visible) {
+      inspLog({ chan: 'app', dir: 'local', type: 'EMPTY', summary: `Slot ${r.slot} is empty`, explain: 'EMPTY' });
+      dropProbe(r);
+    }
+    return;
+  }
+  if (type === 'unavailable-id') {
+    showNotice('Someone took your slot while signaling was offline. Leave and join again to get a new one.');
+    inspLog({ chan: 'ws', dir: 'in', type: 'ID-TAKEN', summary: 'Our ID was claimed by someone else while we were offline', explain: 'ID-TAKEN', level: 'err' });
+    return;
+  }
+  inspLog({ chan: 'app', dir: 'local', type: 'PEER ERROR', summary: `${type || 'error'}: ${String((err && err.message) || '').slice(0, 140)}`, level: 'err' });
+  if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(type) && state.joined && !state.manualDrop) {
+    state.sig = 'down'; dirty(); scheduleReconnect();
+  }
+}
+
+function failJoin(msg) {
+  state.joining = false;
+  state.sig = 'offline';
+  stopMedia();
+  setJoinBusy(null);
+  showJoinError(msg);
+  inspLog({ chan: 'app', dir: 'local', type: 'JOIN FAILED', summary: msg, level: 'err' });
+  dirty();
+}
+
+function stopMedia() {
+  if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+  if (state.meterStream) state.meterStream.getTracks().forEach((t) => t.stop());
+  state.stream = null; state.meterStream = null; state.localSource = null; state.localAnalyser = null;
+  if (state.ctx) { try { state.ctx.close(); } catch { /* ignore */ } }
+  state.ctx = null;
+}
+
+function leave() {
+  if (!state.joined) return;
+  broadcast({ t: 'bye' });
+  state.joined = false;
+  state.timers.forEach(clearInterval); state.timers = [];
+  cancelAnimationFrame(state.raf);
+  clearTimeout(state.reconnectTimer);
+  for (const r of [...state.peers.values()]) { r.gone = true; clearTimeout(r.disconnectTimer); retire(r.conn); retire(r.call); cleanupAudio(r); }
+  state.peers.clear();
+  const p = state.peer; state.peer = null;
+  setTimeout(() => { try { p && p.destroy(); } catch { /* ignore */ } }, 200);   // let the goodbyes flush
+  stopMedia();
+  state.sig = 'offline'; state.mySlot = null; state.myId = null;
+  state.slots = Array(CFG.maxSlots + 1).fill('unknown');
+  inspLog({ chan: 'app', dir: 'local', type: 'LEFT', summary: 'Left the room and freed our slot', explain: 'LEFT' });
+  $('#tiles').replaceChildren(); state.localTile = null;
+  $('#chat-log').replaceChildren();
+  hideNotice();
+  $('#room-view').hidden = true; $('#join-view').hidden = false; $('#room-ctl').hidden = true;
+  setJoinBusy(null);
+  dirty();
+}
+
+/* =====================================================================
+   Loops: levels (every frame), pings, WebRTC stats
+   ===================================================================== */
+function startLoops() {
+  state.timers.push(setInterval(() => { for (const r of visiblePeers()) send(r, { t: 'ping', ts: performance.now() }); }, CFG.pingEvery));
+  state.timers.push(setInterval(pollStats, CFG.statsEvery));
+  state.raf = requestAnimationFrame(levelLoop);
+}
+
+const tbuf = new Float32Array(512);
+function rms(an) {
+  if (!an) return 0;
+  an.getFloatTimeDomainData(tbuf);
+  let s = 0; for (let i = 0; i < tbuf.length; i++) s += tbuf[i] * tbuf[i];
+  return Math.sqrt(s / tbuf.length);
+}
+function levelLoop() {
+  if (!state.joined) return;
+  const now = performance.now();
+  const lv = rms(state.localAnalyser);
+  state.localLevel = state.localLevel * 0.6 + lv * 0.4;
+  if (lv > CFG.speakThreshold) state.localSpeakUntil = now + 250;
+  const micOn = !isMicMuted();
+  const talking = micOn && now < state.localSpeakUntil;
+  $('#local-meter').style.width = `${Math.min(100, state.localLevel * 500).toFixed(1)}%`;
+  setCls($('#meter'), 'muted', !micOn);
+  setCls(state.localTile, 'speaking', talking);
+  setCls(topo.nodes.me, 'speaking', talking);
+  for (const r of state.peers.values()) {
+    if (!r.visible) continue;
+    const l = rms(r.analyser);
+    r.level = r.level * 0.6 + l * 0.4;
+    if (l > CFG.speakThreshold) r.speakUntil = now + 250;
+    const spk = now < r.speakUntil;
+    setCls(r.tile, 'speaking', spk);
+    setCls(topo.nodes[r.id], 'speaking', spk);
+    const e = topo.edges[r.id];
+    if (e) e.style.strokeWidth = (1.6 + Math.min(5, (r.level + (micOn ? state.localLevel : 0)) * 32)).toFixed(2);
+  }
+  state.raf = requestAnimationFrame(levelLoop);
+}
+
+function describePath(lc, rc) {
+  const l = (lc && lc.candidateType) || '?', rr = (rc && rc.candidateType) || '?';
+  const proto = (lc && (lc.relayProtocol || lc.protocol)) || '';
+  const relay = l === 'relay' || rr === 'relay';
+  const text = relay ? 'Relayed through TURN' : l === 'host' && rr === 'host' ? 'Direct, same network' : 'Direct, through NAT';
+  return { key: `${l}-${rr}-${proto}`, label: relay ? 'relayed' : 'direct', text, detail: `${l} to ${rr}, ${proto}`, relay };
+}
+
+async function pollStats() {
+  for (const r of visiblePeers()) {
+    if (!r.pc) continue;
+    try {
+      const rep = await r.pc.getStats();
+      const byId = new Map();
+      rep.forEach((x) => byId.set(x.id, x));
+      let sent = 0, recv = 0, lost = 0, pair = null;
+      rep.forEach((x) => {
+        const audio = x.kind === 'audio' || x.mediaType === 'audio';
+        if (x.type === 'outbound-rtp' && audio) sent += x.bytesSent || 0;
+        if (x.type === 'inbound-rtp' && audio) { recv += x.bytesReceived || 0; lost += x.packetsLost || 0; }
+        if (x.type === 'transport' && x.selectedCandidatePairId) pair = byId.get(x.selectedCandidatePairId) || pair;
+      });
+      if (!pair) rep.forEach((x) => { if (!pair && x.type === 'candidate-pair' && x.state === 'succeeded' && (x.nominated || x.selected)) pair = x; });
+      const now = performance.now();
+      if (r.lastBytes) {
+        const dt = (now - r.lastBytes.t) / 1000;
+        if (dt > 0) {
+          r.kbpsUp = Math.max(0, ((sent - r.lastBytes.sent) * 8) / 1000 / dt);
+          r.kbpsDown = Math.max(0, ((recv - r.lastBytes.recv) * 8) / 1000 / dt);
+        }
+      }
+      r.lastBytes = { t: now, sent, recv };
+      r.loss = lost;
+      if (pair) {
+        const p = describePath(byId.get(pair.localCandidateId), byId.get(pair.remoteCandidateId));
+        if (!r.path || p.key !== r.path.key) {
+          r.path = p;
+          inspLog({ chan: 'rtc', dir: 'p2p', type: 'PATH', peerId: r.id, summary: `${label(r)}: ${p.text} (${p.detail})`, explain: 'PATH', level: p.relay ? 'warn' : '' });
+          updateTile(r);
+        }
+      }
+    } catch { /* connection closing */ }
+  }
+  dirty();
+}
+
+/* =====================================================================
+   Main UI
+   ===================================================================== */
+function setJoinBusy(text) {
+  const b = $('#join-btn');
+  b.disabled = !!text;
+  b.textContent = text || 'Join room';
+}
+function showJoinError(t) { $('#join-error').textContent = t; }
+
+function showRoom() {
+  $('#join-view').hidden = true;
+  $('#room-view').hidden = false;
+  $('#room-ctl').hidden = false;
+  $('#room-pill').textContent = state.room;
+  $('#chat-input').focus({ preventScroll: true });
+}
+
+function showNotice(text, actionLabel, action) {
+  const n = $('#notice');
+  n.replaceChildren(h('span', { text }), actionLabel ? h('button', { class: 'btn sm', type: 'button', text: actionLabel, onclick: action }) : h('button', { class: 'btn sm', type: 'button', text: 'Dismiss', onclick: hideNotice }));
+  n.hidden = false;
+}
+function hideNotice() { $('#notice').hidden = true; }
+
+function createTile(r) {
+  if (r.tile) return;
+  const els = {
+    initials: h('span'), name: h('div', { class: 'tile-name' }), meta: h('div', { class: 'tile-meta' }), flags: h('div', { class: 'tile-flags' }),
+    vol: h('input', { type: 'range', min: 0, max: 100, value: Math.round(r.volume * 100), class: 'vol' }),
+  };
+  els.vol.addEventListener('input', () => { r.volume = Number(els.vol.value) / 100; if (r.audio) r.audio.volume = r.volume; });
+  r.tile = h('div', { class: 'tile' }, h('div', { class: 'avatar' }, els.initials), els.name, els.meta, els.flags, els.vol);
+  r.tileEls = els;
+  $('#tiles').append(r.tile);
+  updateTile(r);
+}
+function updateTile(r) {
+  if (!r.tile) return;
+  const e = r.tileEls, name = r.nick || `Slot ${r.slot}`;
+  e.initials.textContent = r.nick ? initials(r.nick) : String(r.slot);
+  e.name.textContent = name;
+  e.vol.setAttribute('aria-label', `Volume for ${name}`);
+  r.tile.style.setProperty('--hue', hueOf(r.nick || r.id));
+  const meta = [`Slot ${r.slot}`];
+  if (r.rtt != null) meta.push(`${r.rtt} ms`);
+  if (r.path) meta.push(r.path.label);
+  e.meta.textContent = meta.join(', ');
+  e.flags.replaceChildren(...[
+    r.remoteMuted ? h('span', { class: 'flag', text: 'muted' }) : null,
+    r.remoteDeaf ? h('span', { class: 'flag', text: 'deafened' }) : null,
+    r.path && r.path.relay ? h('span', { class: 'flag bad', text: 'via relay' }) : null,
+  ].filter(Boolean));
+}
+function createLocalTile() {
+  const els = { initials: h('span', { text: initials(state.nick) }), name: h('div', { class: 'tile-name', text: `${state.nick} (you)` }), meta: h('div', { class: 'tile-meta', text: `Slot ${state.mySlot}` }), flags: h('div', { class: 'tile-flags' }) };
+  state.localTile = h('div', { class: 'tile me' }, h('div', { class: 'avatar' }, els.initials), els.name, els.meta, els.flags);
+  state.localTile.style.setProperty('--hue', hueOf(state.nick));
+  state.localTileEls = els;
+  $('#tiles').prepend(state.localTile);
+  updateLocalTile();
+}
+function updateLocalTile() {
+  if (!state.localTile) return;
+  state.localTileEls.flags.replaceChildren(...[
+    state.listenOnly ? h('span', { class: 'flag', text: 'listen-only' }) : state.muted ? h('span', { class: 'flag', text: 'muted' }) : state.ptt ? h('span', { class: 'flag', text: 'push to talk' }) : null,
+    state.deafened ? h('span', { class: 'flag', text: 'deafened' }) : null,
+  ].filter(Boolean));
+}
+
+function addChat({ author, text, mine = false, system = false, hue = 0 }) {
+  const log = $('#chat-log');
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  let row;
+  if (system) row = h('div', { class: 'msg sys', text });
+  else {
+    const a = h('span', { class: 'msg-author', text: author });
+    a.style.setProperty('--hue', hue);
+    row = h('div', { class: `msg${mine ? ' mine' : ''}` }, h('div', { class: 'msg-meta' }, a, h('time', { text: clock() })), h('div', { class: 'msg-text', text }));
+  }
+  log.append(row);
+  while (log.childElementCount > 300) log.firstElementChild.remove();
+  if (atBottom || mine) log.scrollTop = log.scrollHeight;
+}
+
+function renderControls() {
+  const m = $('#btn-mute');
+  m.replaceChildren(state.listenOnly ? 'No mic' : state.muted ? 'Unmute' : 'Mute', ' ', h('kbd', { text: 'M' }));
+  m.setAttribute('aria-pressed', String(state.muted || state.listenOnly));
+  m.disabled = state.listenOnly;
+  const d = $('#btn-deafen');
+  d.replaceChildren(state.deafened ? 'Undeafen' : 'Deafen', ' ', h('kbd', { text: 'D' }));
+  d.setAttribute('aria-pressed', String(state.deafened));
+  const p = $('#btn-ptt');
+  p.setAttribute('aria-pressed', String(state.ptt));
+  p.disabled = state.listenOnly;
+  $('#btn-talk').hidden = !state.ptt;
+  updateLocalTile();
+}
+
+/* =====================================================================
+   Inspector: event log
+   ===================================================================== */
+function inspLog(ev) {
+  ev.t = new Date();
+  animate(ev);
+  dirty();
+  if (state.inspPaused) { state.skipped++; renderPause(); return; }
+  if (ev.group && state.filters[ev.group] === false) return;
+  const log = $('#log');
+  log.prepend(buildLogItem(ev));
+  while (log.childElementCount > CFG.logMax) log.lastElementChild.remove();
+}
+
+const CHAN_LABEL = { ws: 'WS', rtc: 'RTC', dc: 'DC', media: 'AUDIO', app: 'APP' };
+const DIR_LABEL = { out: ['\u2191', 'sent'], in: ['\u2193', 'received'], p2p: ['\u21c4', 'peer to peer'], local: ['\u2022', 'local'] };
+function buildLogItem(ev) {
+  const [dirSym, dirName] = DIR_LABEL[ev.dir] || DIR_LABEL.local;
+  const li = h('li', { class: `ev c-${ev.color || ev.chan}${ev.level ? ` lv-${ev.level}` : ''}`, tabindex: 0, 'aria-expanded': 'false' },
+    h('span', { class: 'ev-time', text: fmtTime(ev.t) }),
+    h('span', { class: 'ev-dir', text: dirSym, title: dirName }),
+    h('span', { class: 'ev-badge', text: CHAN_LABEL[ev.chan] || '' }),
+    h('span', { class: 'ev-type', text: ev.type }),
+    h('span', { class: 'ev-sum', text: ev.summary }));
+  const toggle = (e) => {
+    if (e.target.closest('.ev-detail')) return;
+    const ex = li.querySelector('.ev-detail');
+    if (ex) { ex.remove(); li.setAttribute('aria-expanded', 'false'); return; }
+    const text = EXPLAIN[ev.explain] || EXPLAIN[ev.type] || null;
+    li.append(h('div', { class: 'ev-detail' }, text ? h('p', { text }) : null, ev.payload ? h('pre', { text: prettyPayload(ev.payload) }) : null, !text && !ev.payload ? h('p', { text: 'No extra detail for this event.' }) : null));
+    li.setAttribute('aria-expanded', 'true');
+  };
+  li.addEventListener('click', toggle);
+  li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+  return li;
+}
+
+function prettyPayload(m) {
+  let sdp = null;
+  let json;
+  try {
+    json = JSON.stringify(m, (k, v) => {
+      if (k === 'sdp' && typeof v === 'string') { sdp = v; return `<${v.length} characters of SDP, shown below>`; }
+      if (typeof v === 'string' && v.length > 300) return `${v.slice(0, 300)}\u2026`;
+      return v;
+    }, 2);
+  } catch { json = String(m); }
+  if (!sdp) return json;
+  const lines = sdp.split(/\r?\n/);
+  return `${json}\n\n--- SDP ---\n${lines.slice(0, 70).join('\n')}${lines.length > 70 ? `\n\u2026 ${lines.length - 70} more lines` : ''}`;
+}
+
+function renderPause() {
+  const b = $('#btn-pause');
+  b.setAttribute('aria-pressed', String(state.inspPaused));
+  b.textContent = state.inspPaused ? (state.skipped ? `Resume (${state.skipped} hidden)` : 'Resume') : 'Pause';
+}
+
+/* =====================================================================
+   Inspector: topology map with animated packets
+   ===================================================================== */
+const topo = { key: '', pos: {}, nodes: {}, edges: {}, labels: {}, wsMe: null, wsPeers: [], layer: null, server: null };
+function line(a, b, cls) { return sv('line', { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1), class: cls }); }
+
+function renderTopology() {
+  const peers = topoPeers();
+  const key = `${state.mySlot}|${peers.map((p) => `${p.id}:${p.visible ? 1 : 0}`).join(',')}`;
+  if (key !== topo.key) buildTopology(peers, key);
+  updateTopology(peers);
+}
+
+function buildTopology(peers, key) {
+  topo.key = key;
+  const cx = 200, cy = 150;
+  const pos = { server: { x: 200, y: 32 }, me: { x: cx, y: cy } };
+  const n = peers.length;
+  peers.forEach((p, i) => {
+    const span = Math.min(196, 55 * (n - 1));
+    const deg = n === 1 ? 90 : 90 - span / 2 + i * (span / (n - 1));
+    const a = (deg * Math.PI) / 180;
+    pos[p.id] = { x: cx + 150 * Math.cos(a), y: cy + 92 * Math.sin(a) };
+  });
+  topo.pos = pos; topo.nodes = {}; topo.edges = {}; topo.labels = {};
+
+  const gMesh = sv('g'), gWs = sv('g'), gP2p = sv('g'), gNodes = sv('g'), gPk = sv('g');
+  const vis = peers.filter((p) => p.visible);
+  for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) gMesh.append(line(pos[vis[i].id], pos[vis[j].id], 't-edge t-mesh'));
+  topo.wsMe = line(pos.me, pos.server, 't-edge t-ws');
+  gWs.append(topo.wsMe);
+  topo.wsPeers = peers.map((p) => { const l = line(pos[p.id], pos.server, 't-edge t-ws inferred'); gWs.append(l); return l; });
+  peers.forEach((p) => { const l = line(pos.me, pos[p.id], 't-edge t-p2p'); gP2p.append(l); topo.edges[p.id] = l; });
+
+  topo.hostText = sv('text', { class: 't-sub', x: 200, y: 41 });
+  topo.server = sv('g', { class: 't-node server' },
+    sv('rect', { x: 126, y: 12, width: 148, height: 40, rx: 9 }),
+    sv('text', { class: 't-label', x: 200, y: 25, text: 'Signaling server' }),
+    topo.hostText);
+  topo.meSub = sv('text', { class: 't-sub', x: pos.me.x, y: pos.me.y + 36 });
+  const me = sv('g', { class: 't-node me' },
+    sv('circle', { cx: pos.me.x, cy: pos.me.y, r: 24 }),
+    sv('text', { class: 't-label', x: pos.me.x, y: pos.me.y, text: 'You' }),
+    topo.meSub);
+  gNodes.append(topo.server, me);
+  topo.nodes.server = topo.server; topo.nodes.me = me;
+  peers.forEach((p) => {
+    const P = pos[p.id];
+    const ini = sv('text', { class: 't-label', x: P.x.toFixed(1), y: P.y.toFixed(1) });
+    const lbl = sv('text', { class: 't-sub', x: P.x.toFixed(1), y: (P.y + 30).toFixed(1) });
+    const g = sv('g', { class: 't-node peer' }, sv('circle', { cx: P.x.toFixed(1), cy: P.y.toFixed(1), r: 18 }), ini, lbl);
+    gNodes.append(g);
+    topo.nodes[p.id] = g; topo.labels[p.id] = { ini, lbl };
+  });
+  $('#topo').replaceChildren(gMesh, gWs, gP2p, gNodes, gPk);
+  topo.layer = gPk;
+}
+
+function updateTopology(peers) {
+  const down = state.joined && state.sig === 'down';
+  setCls(topo.server, 'down', down);
+  topo.hostText.textContent = state.wsHost;
+  topo.meSub.textContent = state.mySlot ? `slot ${state.mySlot}` : 'not in a room';
+  topo.wsMe.setAttribute('class', `t-edge t-ws${down ? ' down' : state.sig === 'offline' ? ' off' : ''}`);
+  for (const p of peers) {
+    const e = topo.edges[p.id];
+    const st = p.steps.media.ice;
+    const cls = `t-edge t-p2p${isIceUp(st) ? ' live' : st === 'failed' || st === 'disconnected' ? ' bad' : ''}`;
+    if (e && e.getAttribute('class') !== cls) { e.setAttribute('class', cls); if (!cls.includes('live')) e.style.strokeWidth = ''; }
+    setCls(topo.nodes[p.id], 'handshaking', !p.visible);
+    const L = topo.labels[p.id];
+    if (L) {
+      L.ini.textContent = p.nick ? initials(p.nick) : String(p.slot);
+      L.lbl.textContent = trunc(p.nick || `slot ${p.slot}`, 11);
+    }
+  }
+}
+
+let activePackets = 0;
+function animate(ev) {
+  if (!topo.layer) return;
+  const pid = ev.peerId && topo.pos[ev.peerId] ? ev.peerId : null;
+  let path = null;
+  if (ev.chan === 'ws') {
+    if (ev.dir === 'out') path = pid ? ['me', 'server', pid] : ['me', 'server'];
+    else if (ev.dir === 'in') path = pid ? [pid, 'server', 'me'] : ['server', 'me'];
+  } else if (ev.chan === 'dc' && pid && (ev.dir === 'out' || ev.dir === 'in')) {
+    path = ev.dir === 'out' ? ['me', pid] : [pid, 'me'];
+  }
+  if (!path) { blink(pid || (ev.chan === 'ws' ? 'server' : 'me')); return; }
+  if (reducedMotion) { blink(path[path.length - 1]); return; }
+  sendPacket(path, ['sdp', 'ice', 'dc'].includes(ev.color) ? ev.color : ev.chan === 'dc' ? 'dc' : 'ws');
+}
+function sendPacket(path, color) {
+  const pts = path.map((k) => topo.pos[k]);
+  if (pts.some((p) => !p) || activePackets > 36) return;
+  const layer = topo.layer;
+  const c = sv('circle', { r: 4, class: `pk c-${color}`, cx: pts[0].x, cy: pts[0].y });
+  layer.append(c); activePackets++;
+  const seg = 340, total = seg * (pts.length - 1), t0 = performance.now();
+  const target = path[path.length - 1];
+  const step = (now) => {
+    const t = Math.max(0, Math.min(1, (now - t0) / total));   // rAF time can be slightly before t0
+    const e = t * (pts.length - 1);
+    const i = Math.min(pts.length - 2, Math.floor(e));
+    const f = e - i;
+    c.setAttribute('cx', (pts[i].x + (pts[i + 1].x - pts[i].x) * f).toFixed(1));
+    c.setAttribute('cy', (pts[i].y + (pts[i + 1].y - pts[i].y) * f).toFixed(1));
+    if (t < 1) requestAnimationFrame(step);
+    else { c.remove(); activePackets--; if (topo.layer === layer) blink(target); }
+  };
+  requestAnimationFrame(step);
+}
+function blink(key) {
+  const n = topo.nodes[key];
+  if (!n) return;
+  n.classList.add('blink');
+  clearTimeout(n.__bt);
+  n.__bt = setTimeout(() => n.classList.remove('blink'), 200);
+}
+
+/* =====================================================================
+   Inspector: layer cards, slots, handshake cards
+   ===================================================================== */
+const layerEls = {};
+function buildLayers() {
+  const defs = [
+    ['ws', 'Signaling', 'WebSocket to a server', 'Finds people and relays handshakes. Never carries your voice.', '--c-ws'],
+    ['media', 'Audio', 'WebRTC, SRTP over UDP', 'Opus audio, encrypted, sent straight to each person.', '--c-media'],
+    ['dc', 'Data', 'RTCDataChannel, SCTP', 'Chat, names, mute state and pings, also peer to peer.', '--c-dc'],
+  ];
+  $('#layers').replaceChildren(...defs.map(([k, title, proto, what, color]) => {
+    const stat = h('div', { class: 'l-stat' }), detail = h('div', { class: 'l-detail' });
+    const card = h('div', { class: 'layer' }, h('div', { class: 'l-title', text: title }), h('div', { class: 'l-proto', text: proto }), stat, detail, h('div', { class: 'l-what', text: what }));
+    card.style.setProperty('--lc', `var(${color})`);
+    layerEls[k] = { card, stat, detail };
+    return card;
+  }));
+}
+
+function renderLayers() {
+  const c = state.counters, vis = visiblePeers();
+  const audio = vis.filter((r) => r.stream && isIceUp(r.steps.media.ice)).length;
+  const dcs = vis.filter((r) => r.conn && r.conn.open).length;
+  const up = vis.reduce((a, r) => a + r.kbpsUp, 0), down = vis.reduce((a, r) => a + r.kbpsDown, 0);
+  const L = layerEls;
+  L.ws.stat.textContent = { offline: 'Offline', connecting: 'Connecting', up: 'Connected', down: 'Disconnected' }[state.sig];
+  L.ws.detail.textContent = `${c.wsOut}\u2191 ${c.wsIn}\u2193 msgs, ${fmtBytes(c.wsBytesOut + c.wsBytesIn)}`;
+  L.ws.card.classList.toggle('active', state.sig === 'up' || state.sig === 'connecting');
+  L.media.stat.textContent = `${audio} live link${audio === 1 ? '' : 's'}`;
+  L.media.detail.textContent = `\u2191${up.toFixed(0)} \u2193${down.toFixed(0)} kbps`;
+  L.media.card.classList.toggle('active', audio > 0);
+  L.dc.stat.textContent = `${dcs} open`;
+  L.dc.detail.textContent = `${c.dcOut}\u2191 ${c.dcIn}\u2193 msgs`;
+  L.dc.card.classList.toggle('active', dcs > 0);
+
+  const ml = $('#mesh-line');
+  if (state.joined) {
+    const N = vis.length + 1, links = (N * (N - 1)) / 2;
+    ml.textContent = N === 1
+      ? 'You are alone in the room. Each person who joins adds a direct link to everyone already here.'
+      : `Full mesh: ${N} people need ${links} direct link${links === 1 ? '' : 's'} in total. You upload ${vis.length} separate cop${vis.length === 1 ? 'y' : 'ies'} of your voice${up >= 1 ? `, about ${up.toFixed(0)} kbps` : ''}, which is why mesh rooms stay small.`;
+  } else ml.textContent = 'Join a room and watch the three layers come alive in order: signaling first, then audio and data.';
+
+  const banner = $('#sig-banner');
+  const showBanner = state.joined && (state.sig === 'down' || (state.sig === 'connecting' && state.reconnectDelay > 1000));
+  banner.hidden = !showBanner;
+  if (showBanner) {
+    banner.textContent = vis.length
+      ? `Signaling is offline${state.manualDrop ? ' (you cut it)' : ', reconnecting'}. Your ${audio} audio link${audio === 1 ? ' is' : 's are'} still live, because audio flows directly between browsers. New people can\u2019t reach you until signaling is back.`
+      : `Signaling is offline${state.manualDrop ? ' (you cut it)' : ', reconnecting'}. Nobody can find you until it\u2019s back.`;
+  }
+
+  $('#btn-cut').disabled = !(state.joined && state.sig === 'up');
+  $('#btn-reconnect').disabled = !(state.joined && state.sig === 'down');
+  $('#btn-rescan').disabled = !(state.joined && state.sig === 'up');
+}
+
+function renderSlots() {
+  const box = $('#slots');
+  const items = [];
+  for (let s = 1; s <= CFG.maxSlots; s++) {
+    const st = state.slots[s];
+    const r = state.room ? state.peers.get(slotId(s)) : null;
+    const txt = st === 'me' ? 'you' : st === 'peer' ? (r && r.nick ? r.nick : 'taken') : st === 'probing' ? 'dialing' : st === 'empty' ? 'empty' : '';
+    items.push(h('div', { class: `slot s-${st}`, title: state.room ? slotId(s) : `slot ${s}` }, h('b', { text: s }), h('span', { text: txt || '\u00a0' })));
+  }
+  box.replaceChildren(...items);
+}
+
+function chip(text, on, extra = '') { return h('span', { class: `chip${extra}${on ? ' on' : ''}`, text }); }
+function lane(name, st) {
+  const sym = (d) => (d === 'out' ? '\u2191' : d === 'in' ? '\u2193' : '');
+  return h('div', { class: 'lane' },
+    h('span', { class: 'lane-k', text: name }),
+    chip(`offer ${sym(st.offer)}`.trim(), !!st.offer),
+    chip(`answer ${sym(st.answer)}`.trim(), !!st.answer),
+    chip(`ICE ${st.iceOut}\u2191 ${st.iceIn}\u2193`, st.iceOut + st.iceIn > 0, ' ice'),
+    h('span', { class: `chip on st-${st.ice}`, text: st.ice }));
+}
+function renderPcards() {
+  const box = $('#pcards');
+  const peers = topoPeers();
+  if (!peers.length) {
+    box.replaceChildren(h('p', { class: 'hint', text: state.joined
+      ? 'Nobody else is here yet. Open this page in a second tab, or send someone the invite link, and the handshake will appear here step by step.'
+      : 'Handshakes appear here once you join a room.' }));
+    return;
+  }
+  box.replaceChildren(...peers.map((r) => {
+    const dot = h('span', { class: 'pc-dot' });
+    dot.style.setProperty('--hue', hueOf(r.nick || r.id));
+    return h('div', { class: `pcard${r.visible ? '' : ' pending'}` },
+      h('div', { class: 'pc-head' }, dot, h('b', { text: r.nick || `Slot ${r.slot}` }), h('span', { class: 'muted', text: r.visible ? `slot ${r.slot}` : `slot ${r.slot}, handshaking` })),
+      lane('audio', r.steps.media),
+      lane('data', r.steps.data),
+      h('div', { class: 'pc-stats' },
+        h('span', { text: 'Path' }), h('b', { class: r.path && r.path.relay ? 'relay' : '', text: r.path ? `${r.path.text} (${r.path.detail})` : 'not chosen yet' }),
+        h('span', { text: 'Round trip' }), h('b', { text: r.rtt != null ? `${r.rtt} ms over the data channel` : 'measuring' }),
+        h('span', { text: 'Audio' }), h('b', { text: `\u2191 ${r.kbpsUp.toFixed(0)} kbps, \u2193 ${r.kbpsDown.toFixed(0)} kbps, ${r.loss} packets lost` })));
+  }));
+}
+
+function renderTopbar() {
+  const pill = $('#sig-pill');
+  const map = { offline: ['Offline', ''], connecting: ['Connecting', 'connecting'], up: ['Signaling connected', 'up'], down: ['Signaling offline', 'down'] };
+  const [t, cls] = map[state.sig];
+  pill.textContent = t;
+  pill.className = `pill ${cls}`;
+}
+
+/* Coalesce all re-rendering into one pass per animation frame. */
+let flushQueued = false;
+function dirty() { if (!flushQueued) { flushQueued = true; requestAnimationFrame(flush); } }
+function flush() {
+  flushQueued = false;
+  renderTopology(); renderLayers(); renderSlots(); renderPcards(); renderTopbar();
+}
+
+/* =====================================================================
+   Wiring
+   ===================================================================== */
+function copyInvite() {
+  const link = `${location.href.split('#')[0]}#${state.room}`;
+  const btn = $('#btn-invite');
+  const ok = () => { btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Copy invite link'; }, 1600); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok, () => window.prompt('Copy this invite link:', link));
+  else window.prompt('Copy this invite link:', link);
+}
+
+function bind() {
+  $('#join-btn').addEventListener('click', join);
+  for (const id of ['#nick', '#room']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+  $('#btn-leave').addEventListener('click', leave);
+  $('#btn-mute').addEventListener('click', toggleMute);
+  $('#btn-deafen').addEventListener('click', toggleDeafen);
+  $('#btn-ptt').addEventListener('click', togglePtt);
+  $('#btn-invite').addEventListener('click', copyInvite);
+  $('#mic-select').addEventListener('change', (e) => switchMic(e.target.value));
+
+  const talk = $('#btn-talk');
+  talk.addEventListener('pointerdown', (e) => { e.preventDefault(); try { talk.setPointerCapture(e.pointerId); } catch { /* ignore */ } setPttHeld(true); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) talk.addEventListener(ev, () => setPttHeld(false));
+
+  $('#chat-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = $('#chat-input');
+    const text = Array.from(inp.value).slice(0, CFG.msgMax).join('').trim();
+    if (!text || !state.joined) return;
+    inp.value = '';
+    addChat({ author: state.nick, text, mine: true, hue: hueOf(state.nick) });
+    if (!broadcast({ t: 'chat', text })) addChat({ system: true, text: 'Nobody else is in the room to receive that yet.' });
+  });
+
+  const isTyping = (el) => el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+  document.addEventListener('keydown', (e) => {
+    if (!state.joined || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Space' && state.ptt) { e.preventDefault(); if (!e.repeat) setPttHeld(true); }
+    else if (e.key === 'm' || e.key === 'M') toggleMute();
+    else if (e.key === 'd' || e.key === 'D') toggleDeafen();
+  });
+  document.addEventListener('keyup', (e) => { if (e.code === 'Space' && state.ptt) { e.preventDefault(); setPttHeld(false); } });
+  window.addEventListener('blur', () => setPttHeld(false));
+
+  $('#toggle-insp').addEventListener('click', () => {
+    const off = $('#app').classList.toggle('insp-off');
+    $('#toggle-insp').setAttribute('aria-pressed', String(!off));
+  });
+  $('#btn-cut').addEventListener('click', () => {
+    if (!state.peer || state.sig !== 'up') return;
+    state.manualDrop = true;
+    clearTimeout(state.reconnectTimer);
+    state.peer.disconnect();
+  });
+  $('#btn-reconnect').addEventListener('click', () => { state.manualDrop = false; state.reconnectDelay = 1000; tryReconnect(); });
+  $('#btn-rescan').addEventListener('click', scanSlots);
+
+  $('#f-noise').addEventListener('change', (e) => { state.filters.noise = e.target.checked; });
+  $('#f-ice').addEventListener('change', (e) => { state.filters.ice = e.target.checked; });
+  $('#f-ping').addEventListener('change', (e) => { state.filters.ping = e.target.checked; });
+  $('#btn-pause').addEventListener('click', () => { state.inspPaused = !state.inspPaused; if (!state.inspPaused) state.skipped = 0; renderPause(); });
+  $('#btn-clear').addEventListener('click', () => { $('#log').replaceChildren(); });
+
+  navigator.mediaDevices && navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', () => { if (state.joined) populateMics(); });
+  window.addEventListener('pagehide', () => {
+    if (!state.joined) return;
+    broadcast({ t: 'bye' });
+    try { state.peer && state.peer.destroy(); } catch { /* ignore */ }
+  });
+}
+
+function init() {
+  tapWebSocket();
+  let fromHash = '';
+  try { fromHash = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed */ }
+  if (fromHash) $('#room').value = cleanRoom(fromHash);
+  buildLayers();
+  bind();
+  renderPause();
+  flush();
+  if (typeof window.Peer !== 'function') showJoinError('The PeerJS library did not load from cdn.jsdelivr.net. Check your connection and reload.');
+  inspLog({ chan: 'app', dir: 'local', type: 'READY', summary: 'Page loaded. No sockets are open yet.', explain: 'READY' });
+}
+init();
 </script>
-
 </body>
 </html>
